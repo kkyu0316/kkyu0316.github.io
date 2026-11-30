@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剎車反應時間測試 | Brake Reaction Time Test</title>
+<style>
+  :root{
+    --bg:#0d1017; --panel:#161a24; --panel2:#1d2230; --line:#2a3042;
+    --text:#eef0f6; --muted:#9aa3b8;
+    --amber:#ffb020; --go:#2fd27a; --brake:#ff3b3b;
+    --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(900px 400px at 85% -10%, rgba(255,176,32,.10), transparent 60%),
+      radial-gradient(700px 400px at 0% 0%, rgba(80,120,255,.08), transparent 60%),
+      var(--bg);
+    color:var(--text); font-family:var(--sans); line-height:1.5; min-height:100vh;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:18px 16px 40px}
+
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--amber)}
+  h1{margin:2px 0 4px;font-size:clamp(1.4rem,3.6vw,2.1rem);letter-spacing:.02em;line-height:1.2}
+  .sub{margin:0;color:var(--muted);font-size:.95rem}
+  .lang{
+    flex:none;display:flex;border:1px solid var(--line);border-radius:999px;background:var(--panel);overflow:hidden;
+    font:inherit;cursor:pointer;color:var(--muted);padding:0
+  }
+  .lang span{padding:8px 14px;font-size:.88rem;font-weight:600;transition:.2s}
+  .lang span.on{background:var(--amber);color:#1a1200}
+  .lang:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+  /* stage */
+  .stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000;
+    box-shadow:0 20px 50px rgba(0,0,0,.45)}
+  .stage svg{display:block;width:100%;height:auto}
+  .banner{
+    position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;pointer-events:none
+  }
+  .chip{background:rgba(10,12,18,.72);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.12);
+    border-radius:12px;padding:7px 12px;font-size:.92rem}
+  .chip.trial{font-family:var(--mono);font-weight:700;white-space:nowrap}
+  .chip.status{flex:1;max-width:620px}
+  .stage.go .chip.status{background:rgba(255,59,59,.9);border-color:#ff9a9a;color:#fff;font-weight:800;font-size:1.05rem}
+  .big{
+    position:absolute;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;pointer-events:none;
+    font-family:var(--mono);font-weight:800;font-size:clamp(2rem,9vw,4.6rem);color:#fff;
+    text-shadow:0 4px 24px rgba(0,0,0,.8);opacity:0;transition:opacity .15s
+  }
+  .big small{font-size:.38em;font-weight:600;margin-left:.2em;color:var(--amber)}
+  .big.show{opacity:1}
+  .flash{position:absolute;inset:0;pointer-events:none;opacity:0;
+    box-shadow:inset 0 0 120px 30px rgba(255,40,40,.75)}
+  .stage.braked .flash{animation:flash .6s ease-out}
+  @keyframes flash{0%{opacity:1}100%{opacity:0}}
+  .stage.early .flash{box-shadow:inset 0 0 120px 30px rgba(255,176,32,.7);animation:flash .6s ease-out}
+
+  /* controls */
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 18px}
+  .btn{
+    font:inherit;border:0;border-radius:16px;cursor:pointer;padding:0 18px;height:78px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-weight:800;font-size:1.55rem;letter-spacing:.04em;color:#fff;touch-action:manipulation;
+    user-select:none;-webkit-user-select:none;transition:transform .06s, filter .2s, opacity .2s
+  }
+  .btn small{font-size:.72rem;font-weight:600;letter-spacing:.08em;opacity:.85}
+  .btn:active:not(:disabled){transform:scale(.97)}
+  .btn:disabled{opacity:.28;cursor:not-allowed;filter:grayscale(.6)}
+  .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .btn.start{background:linear-gradient(180deg,#34dc84,#1f9f5a);box-shadow:0 6px 0 #146b3b,0 14px 24px rgba(47,210,122,.18)}
+  .btn.brake{background:linear-gradient(180deg,#ff5a52,#d6201f);box-shadow:0 6px 0 #8f1010,0 14px 24px rgba(255,59,59,.22)}
+  .btn.start:active:not(:disabled),.btn.brake:active:not(:disabled){box-shadow:0 2px 0 rgba(0,0,0,.5)}
+
+  /* cards */
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .card h2{margin:0 0 12px;font-size:.78rem;font-family:var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .rows{display:grid;gap:8px}
+  .row{display:grid;grid-template-columns:5.2em 1fr 5.6em;align-items:center;gap:10px;font-size:.95rem}
+  .row .lbl{color:var(--muted)}
+  .row .bar{height:12px;border-radius:99px;background:var(--panel2);overflow:hidden}
+  .row .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--amber),#ff7a1a);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .row .val{font-family:var(--mono);text-align:right;font-weight:700}
+  .row.cur .lbl{color:var(--amber)}
+  .avg{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .avg .k{color:var(--muted)}
+  .avg .n{font-family:var(--mono);font-size:2.2rem;font-weight:800;color:var(--amber);line-height:1}
+  .avg .n small{font-size:.45em;margin-left:.25em;color:var(--text)}
+  .stats{display:flex;gap:18px;color:var(--muted);font-size:.9rem;margin-top:8px;flex-wrap:wrap}
+  .stats b{font-family:var(--mono);color:var(--text)}
+  .insight{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,176,32,.09);border:1px solid rgba(255,176,32,.28);font-size:.92rem;display:none}
+  .insight.show{display:block}
+  .insight b{color:var(--amber);font-family:var(--mono)}
+  ol{margin:0;padding-left:1.25em;display:grid;gap:6px;font-size:.93rem}
+  ol b{color:var(--amber)}
+  .note{margin:12px 0 0;font-size:.82rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+  kbd{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:.85em;white-space:nowrap}
+
+  @media (max-width:760px){
+    .grid{grid-template-columns:1fr}
+    .btn{height:68px;font-size:1.3rem}
+    .chip{font-size:.8rem;padding:6px 10px}
+    header{flex-direction:column}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow" data-i="eyebrow"></div>
+      <h1 data-i="title"></h1>
+      <p class="sub" data-i="subtitle"></p>
+    </div>
+    <button class="lang" id="langBtn" aria-label="Change language / 切換語言">
+      <span data-l="zh">繁體中文</span><span data-l="en">English</span>
+    </button>
+  </header>
+
+  <section class="stage" id="stage" aria-live="polite">
+    <svg id="scene" viewBox="0 0 800 450" role="img" aria-label="Driver's view of a road">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#08122b"/><stop offset=".55" stop-color="#1c3558"/><stop offset="1" stop-color="#f09a4a"/>
+        </linearGradient>
+        <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3a3d47"/><stop offset="1" stop-color="#1a1c22"/>
+        </linearGradient>
+        <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="brakeGlow"><stop offset="0" stop-color="#ff3b3b" stop-opacity=".95"/><stop offset="1" stop-color="#ff3b3b" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="800" height="190" fill="url(#sky)"/>
+      <g id="city"></g>
+      <rect y="190" width="800" height="260" fill="#33363f"/>
+      <polygon points="360,190 440,190 900,450 -100,450" fill="url(#road)"/>
+      <line x1="360" y1="190" x2="-100" y2="450" stroke="#d9dbe3" stroke-width="3" opacity=".85"/>
+      <line x1="440" y1="190" x2="900" y2="450" stroke="#d9dbe3" stroke-width="3" opacity=".85"/>
+      <g id="dashes" fill="#ffd34d"></g>
+      <g id="zebra" fill="#e9eaf0" opacity=".92"></g>
+      <g id="lamps"></g>
+
+      <!-- pedestrian: feet at (0,0), faces left -->
+      <g id="ped" visibility="hidden" transform="translate(745 338)">
+        <ellipse cx="0" cy="2" rx="26" ry="6" fill="rgba(0,0,0,.45)"/>
+        <g id="legB" transform="rotate(0 0 -46)"><line x1="0" y1="-46" x2="0" y2="-2" stroke="#1e2a52" stroke-width="10" stroke-linecap="round"/><ellipse cx="-4" cy="-1" rx="8" ry="4" fill="#111"/></g>
+        <g id="armB" transform="rotate(0 0 -80)"><line x1="0" y1="-80" x2="0" y2="-52" stroke="#e7a800" stroke-width="8" stroke-linecap="round"/></g>
+        <rect x="-13" y="-86" width="26" height="42" rx="9" fill="#ffc21a"/>
+        <rect x="-13" y="-70" width="26" height="4" fill="#fff" opacity=".85"/>
+        <circle cx="-2" cy="-97" r="11" fill="#f1c9a5"/>
+        <path d="M-13 -100 a12 12 0 0 1 22 -4 l0 4 z" fill="#2a1d14"/>
+        <g id="legF" transform="rotate(0 0 -46)"><line x1="0" y1="-46" x2="0" y2="-2" stroke="#2c3d78" stroke-width="10" stroke-linecap="round"/><ellipse cx="-4" cy="-1" rx="8" ry="4" fill="#111"/></g>
+        <g id="armF" transform="rotate(0 0 -80)"><line x1="0" y1="-80" x2="0" y2="-52" stroke="#ffc21a" stroke-width="8" stroke-linecap="round"/><circle cx="0" cy="-51" r="4.5" fill="#f1c9a5"/></g>
+      </g>
+
+      <!-- dashboard -->
+      <ellipse id="bl" cx="400" cy="420" rx="260" ry="70" fill="url(#brakeGlow)" opacity="0"/>
+      <path d="M0 450 L0 408 Q400 366 800 408 L800 450 Z" fill="#090a0e"/>
+      <path d="M0 408 Q400 366 800 408" fill="none" stroke="#2b2f3c" stroke-width="3"/>
+      <rect id="blBar" x="330" y="418" width="140" height="10" rx="5" fill="#4a1414"/>
+    </svg>
+
+    <div class="banner">
+      <div class="chip status" id="statusChip"></div>
+      <div class="chip trial" id="trialChip"></div>
+    </div>
+    <div class="big" id="big"></div>
+    <div class="flash"></div>
+  </section>
+
+  <div class="controls">
+    <button class="btn start" id="startBtn"></button>
+    <button class="btn brake" id="brakeBtn" disabled></button>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2 data-i="results"></h2>
+      <div class="rows" id="rows"></div>
+      <div class="avg">
+        <span class="k" data-i="average"></span>
+        <span class="n" id="avgN">—</span>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="insight" id="insight"></div>
+    </section>
+    <section class="card">
+      <h2 data-i="how"></h2>
+      <ol id="steps"></ol>
+      <p class="note" data-i="note"></p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var TOTAL = 5, MIN_WAIT = 2000, MAX_WAIT = 5000, TIMEOUT = 3000, SPEED_KMH = 50;
+  var START_X = 745, WALK_PX_S = 175, MIN_X = 300;
+
+  var T = {
+    zh: {
+      eyebrow: "反應時間 · 駕駛模擬",
+      title: "剎車反應時間測試",
+      subtitle: "你是司機：看到行人突然走出馬路，立即按「剎車」！",
+      start: "開始", next: "下一次", restart: "重新開始",
+      startSub: "START", nextSub: "NEXT TRIAL", restartSub: "RESTART",
+      brake: "剎車", brakeSub: "BRAKE（空白鍵）",
+      trial: "第 {n} / {t} 次",
+      ready: "按「開始」，然後專心看前方道路。",
+      waiting: "留意前方道路…… 不要太早按！",
+      go: "⚠ 行人！快剎車！",
+      result: "第 {n} 次反應時間：{x} 秒",
+      early: "太早了！行人還沒有出現。此次不計算，請再按「開始」。",
+      slow: "反應太慢（超過 3 秒），此次不計算，請再按「開始」。",
+      done: "完成 5 次測試！平均反應時間：{x} 秒",
+      results: "測試結果",
+      average: "平均反應時間",
+      sec: "秒",
+      round: "第 {n} 次",
+      fastest: "最快", slowest: "最慢",
+      insight: "以時速 {v} 公里行駛，在你的平均反應時間內，汽車已向前行駛約 <b>{d} 米</b>，然後才開始剎車。",
+      how: "測試方法",
+      steps: [
+        "按下綠色<b>「開始」</b>按鈕。",
+        "看著前方道路，耐心等待（時間隨機，約 2–5 秒）。",
+        "當<b>行人突然走出馬路</b>，立即按紅色<b>「剎車」</b>（或按<kbd>空白鍵</kbd>）。",
+        "共測試 5 次，最後顯示平均反應時間（秒）。"
+      ],
+      note: "反應時間是由「行人出現」的一刻計算到「按下剎車」的一刻（不包括隨機等待時間）。如果在行人出現前按剎車，該次作廢。"
+    },
+    en: {
+      eyebrow: "Reaction time · Driving simulation",
+      title: "Brake Reaction Time Test",
+      subtitle: "You are the driver: when a pedestrian suddenly steps onto the road, press BRAKE as fast as you can!",
+      start: "START", next: "NEXT TRIAL", restart: "RESTART",
+      startSub: "開始", nextSub: "下一次", restartSub: "重新開始",
+      brake: "BRAKE", brakeSub: "or press Space",
+      trial: "Trial {n} / {t}",
+      ready: "Press START, then watch the road ahead carefully.",
+      waiting: "Watch the road… don't brake too early!",
+      go: "⚠ PEDESTRIAN! BRAKE!",
+      result: "Trial {n} reaction time: {x} s",
+      early: "Too early! No pedestrian yet. This trial doesn't count — press START to try again.",
+      slow: "Too slow (over 3 s). This trial doesn't count — press START to try again.",
+      done: "All 5 trials done! Average reaction time: {x} s",
+      results: "Results",
+      average: "Average reaction time",
+      sec: "s",
+      round: "Trial {n}",
+      fastest: "Fastest", slowest: "Slowest",
+      insight: "At {v} km/h, the car travels about <b>{d} m</b> during your average reaction time before you even start braking.",
+      how: "How to play",
+      steps: [
+        "Press the green <b>START</b> button.",
+        "Watch the road and wait (random delay of about 2–5 seconds).",
+        "When a <b>pedestrian suddenly steps onto the road</b>, press the red <b>BRAKE</b> button (or the <kbd>Space</kbd> bar) immediately.",
+        "After 5 trials, the average reaction time (in seconds) is shown."
+      ],
+      note: "Reaction time is measured from the moment the pedestrian appears to the moment you press BRAKE (the random waiting time is not included). Braking before the pedestrian appears cancels that trial."
+    }
+  };
+
+  var lang = "zh";
+  try { var saved = localStorage.getItem("rt-lang"); if (saved === "zh" || saved === "en") lang = saved; } catch (e) {}
+
+  var state = "idle";      // idle | waiting | go | feedback | done
+  var trials = [];
+  var status = { k: "ready" };
+  var waitTimer = null, toTimer = null, raf = null, t0 = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $("stage"), ped = $("ped");
+
+  /* ---------- draw static scene ---------- */
+  function rnd(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+  function el(name, attrs, parent) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    parent.appendChild(n); return n;
+  }
+  function half(y) { return 40 + 460 * (y - 190) / 260; }
+  (function drawScene() {
+    var r = rnd(7), city = $("city");
+    function row(x0, x1) {
+      var x = x0, w, h;
+      while (x < x1) {
+        w = 34 + r() * 46; h = 50 + r() * 110;
+        el("rect", { x: x, y: 190 - h, width: w, height: h + 2, fill: "hsl(220," + (18 + r() * 12) + "%," + (9 + r() * 7) + "%)" }, city);
+        for (var wy = 190 - h + 8; wy < 184; wy += 13) {
+          for (var wx = x + 5; wx < x + w - 6; wx += 11) {
+            if (r() > 0.55) el("rect", { x: wx, y: wy, width: 5, height: 7, fill: r() > 0.3 ? "#ffd27a" : "#9fd0ff", opacity: 0.85 }, city);
+          }
+        }
+        x += w + 2;
+      }
+    }
+    row(0, 358); row(442, 800);
+    // centre dashes
+    var d = $("dashes"), y = 196;
+    while (y < 440) {
+      var y2 = y + 6 + (y - 190) * 0.14, wA = 0.8 + (y - 190) * 0.045, wB = 0.8 + (y2 - 190) * 0.045;
+      el("polygon", { points: (400 - wA) + "," + y + " " + (400 + wA) + "," + y + " " + (400 + wB) + "," + y2 + " " + (400 - wB) + "," + y2 }, d);
+      y = y2 + 9 + (y - 190) * 0.3;
+    }
+    // zebra crossing
+    var z = $("zebra"), ya = 305, yb = 345;
+    for (var u = -0.92; u < 0.92; u += 0.2) {
+      var u2 = u + 0.11;
+      el("polygon", { points: (400 + u * half(ya)) + "," + ya + " " + (400 + u2 * half(ya)) + "," + ya + " " + (400 + u2 * half(yb)) + "," + yb + " " + (400 + u * half(yb)) + "," + yb }, z);
+    }
+    // street lamps
+    var lamps = $("lamps");
+    [[232, -1], [232, 1], [262, -1], [262, 1], [300, 1]].forEach(function (p) {
+      var yy = p[0], side = p[1], s = (yy - 190) / 110 + 0.25;
+      var xx = 400 + side * (half(yy) + 14 * s);
+      el("line", { x1: xx, y1: yy, x2: xx, y2: yy - 120 * s, stroke: "#14161c", "stroke-width": 3 * s }, lamps);
+      el("line", { x1: xx, y1: yy - 120 * s, x2: xx - side * 22 * s, y2: yy - 124 * s, stroke: "#14161c", "stroke-width": 3 * s }, lamps);
+      el("circle", { cx: xx - side * 24 * s, cy: yy - 122 * s, r: 26 * s, fill: "url(#lampGlow)" }, lamps);
+      el("circle", { cx: xx - side * 24 * s, cy: yy - 122 * s, r: 3.2 * s, fill: "#fff3cc" }, lamps);
+    });
+  })();
+
+  /* ---------- pedestrian pose ---------- */
+  var legF = $("legF"), legB = $("legB"), armF = $("armF"), armB = $("armB");
+  function pose(x, phase) {
+    ped.setAttribute("transform", "translate(" + x.toFixed(1) + " 338)");
+    var a = Math.sin(phase) * 30;
+    legF.setAttribute("transform", "rotate(" + a.toFixed(1) + " 0 -46)");
+    legB.setAttribute("transform", "rotate(" + (-a).toFixed(1) + " 0 -46)");
+    armF.setAttribute("transform", "rotate(" + (-a * 0.8).toFixed(1) + " 0 -80)");
+    armB.setAttribute("transform", "rotate(" + (a * 0.8).toFixed(1) + " 0 -80)");
+  }
+
+  /* ---------- helpers ---------- */
+  function fmt(s, v) { return s.replace(/\{(\w+)\}/g, function (_, k) { return v && v[k] != null ? v[k] : ""; }); }
+  function sec(x) { return x.toFixed(3); }
+  function avg() { return trials.reduce(function (a, b) { return a + b; }, 0) / trials.length; }
+
+  /* ---------- render (all text comes from state + language, so the language can change at any moment) ---------- */
+  function render() {
+    var t = T[lang];
+    document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
+    document.title = t.title + " | " + T[lang === "zh" ? "en" : "zh"].title;
+    document.querySelectorAll("[data-i]").forEach(function (n) { n.textContent = t[n.getAttribute("data-i")]; });
+    document.querySelectorAll("[data-l]").forEach(function (n) { n.classList.toggle("on", n.getAttribute("data-l") === lang); });
+    $("steps").innerHTML = t.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("");
+
+    var txt;
+    if (status.k === "result") txt = fmt(t.result, { n: trials.length, x: sec(trials[trials.length - 1]) });
+    else if (status.k === "done") txt = fmt(t.done, { x: sec(avg()) });
+    else txt = t[status.k];
+    $("statusChip").textContent = txt;
+    var curTrial = state === "done" ? TOTAL : Math.min(trials.length + 1, TOTAL);
+    $("trialChip").textContent = fmt(t.trial, { n: curTrial, t: TOTAL });
+
+    stage.classList.toggle("go", state === "go");
+    var bg = $("big");
+    if ((state === "feedback" && status.k === "result") || state === "done") {
+      bg.innerHTML = sec(trials[trials.length - 1]) + "<small>" + t.sec + "</small>"; bg.classList.add("show");
+    } else bg.classList.remove("show");
+
+    var sb = $("startBtn");
+    var key = state === "done" ? "restart" : (trials.length === 0 ? "start" : "next");
+    sb.innerHTML = t[key] + "<small>" + t[key + "Sub"] + "</small>";
+    sb.disabled = state === "waiting" || state === "go";
+    var bb = $("brakeBtn");
+    bb.innerHTML = t.brake + "<small>" + t.brakeSub + "</small>";
+    bb.disabled = !(state === "waiting" || state === "go");
+
+    var mx = Math.max.apply(null, trials.concat([0.6]));
+    var html = "";
+    for (var i = 0; i < TOTAL; i++) {
+      var has = trials[i] != null;
+      html += '<div class="row' + (i === trials.length && state !== "done" ? " cur" : "") + '"><span class="lbl">' + fmt(t.round, { n: i + 1 }) +
+        '</span><span class="bar"><i style="width:' + (has ? Math.min(100, trials[i] / mx * 100) : 0) + '%"></i></span><span class="val">' +
+        (has ? sec(trials[i]) + " " + t.sec : "—") + "</span></div>";
+    }
+    $("rows").innerHTML = html;
+
+    var done = state === "done";
+    $("avgN").innerHTML = done ? sec(avg()) + "<small>" + t.sec + "</small>" : "—";
+    $("stats").innerHTML = done
+      ? "<span>" + t.fastest + " <b>" + sec(Math.min.apply(null, trials)) + "</b></span><span>" + t.slowest + " <b>" + sec(Math.max.apply(null, trials)) + "</b></span>"
+      : "";
+    var ins = $("insight");
+    ins.classList.toggle("show", done);
+    if (done) ins.innerHTML = fmt(t.insight, { v: SPEED_KMH, d: (avg() * SPEED_KMH / 3.6).toFixed(1) });
+  }
+
+  /* ---------- game flow ---------- */
+  function clearTimers() {
+    clearTimeout(waitTimer); clearTimeout(toTimer);
+    if (raf) cancelAnimationFrame(raf);
+    raf = null;
+  }
+  function brakeLights(on) {
+    $("bl").setAttribute("opacity", on ? 1 : 0);
+    $("blBar").setAttribute("fill", on ? "#ff3b3b" : "#4a1414");
+  }
+  function flashStage(cls) {
+    stage.classList.remove("braked", "early");
+    void stage.offsetWidth;
+    stage.classList.add(cls);
+  }
+
+  function startTrial() {
+    if (state === "waiting" || state === "go") return;
+    if (state === "done") trials = [];
+    clearTimers();
+    stage.classList.remove("braked", "early");
+    ped.setAttribute("visibility", "hidden");
+    brakeLights(false);
+    t0 = null;
+    state = "waiting"; status = { k: "waiting" };
+    render();
+    waitTimer = setTimeout(showPedestrian, MIN_WAIT + Math.random() * (MAX_WAIT - MIN_WAIT));
+  }
+
+  function showPedestrian() {
+    state = "go"; status = { k: "go" };
+    pose(START_X, 0);
+    ped.setAttribute("visibility", "visible");
+    render();
+    requestAnimationFrame(function () {
+      if (state !== "go") return;
+      t0 = performance.now();                       // the frame in which the pedestrian is painted
+      toTimer = setTimeout(tooSlow, TIMEOUT);
+      (function step() {
+        if (state !== "go") return;
+        var e = (performance.now() - t0) / 1000;
+        pose(Math.max(MIN_X, START_X - WALK_PX_S * e), e * 9);
+        raf = requestAnimationFrame(step);
+      })();
+    });
+  }
+
+  function brake(ts) {
+    if (state === "waiting") {                       // false start
+      clearTimers();
+      state = "feedback"; status = { k: "early" };
+      flashStage("early");
+      render();
+    } else if (state === "go" && t0 != null) {
+      var now = performance.now();
+      var tt = (typeof ts === "number" && Math.abs(ts - now) < 1000) ? ts : now;   // event time stamp is the most accurate
+      var rt = Math.max(0, (tt - t0) / 1000);
+      clearTimers();
+      trials.push(rt);
+      state = trials.length >= TOTAL ? "done" : "feedback";
+      status = { k: state === "done" ? "done" : "result" };
+      brakeLights(true);
+      flashStage("braked");
+      render();
+    }
+  }
+
+  function tooSlow() {
+    if (state !== "go") return;
+    clearTimers();
+    state = "feedback"; status = { k: "slow" };
+    render();
+  }
+
+  /* ---------- events ---------- */
+  $("startBtn").addEventListener("click", startTrial);
+  var bb = $("brakeBtn");
+  bb.addEventListener("pointerdown", function (e) { e.preventDefault(); brake(e.timeStamp); });
+  bb.addEventListener("click", function (e) { if (e.detail === 0) brake(); });   // keyboard Enter on the button
+
+  document.addEventListener("keydown", function (e) {
+    if (e.code !== "Space" || e.repeat) return;
+    e.preventDefault();
+    if (state === "waiting" || state === "go") brake(e.timeStamp);
+    else startTrial();
+  });
+  document.addEventListener("keyup", function (e) { if (e.code === "Space") e.preventDefault(); });
+
+  $("langBtn").addEventListener("click", function () {
+    lang = lang === "zh" ? "en" : "zh";
+    try { localStorage.setItem("rt-lang", lang); } catch (e) {}
+    render();
+  });
+
+  pose(START_X, 0);
+  render();
+})();
+</script>
+</body>
+</html>
