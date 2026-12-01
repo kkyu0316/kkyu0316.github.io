@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramp &amp; Sandpaper Lab</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/500.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 56 56" aria-hidden="true">
+      <polygon points="4,48 4,12 44,48" fill="#e3bd86" stroke="#16233b" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="30" y="46" width="24" height="6" rx="1" fill="#b9835a" stroke="#16233b" stroke-width="2"/>
+      <circle cx="16" cy="14" r="7" fill="#f08a24" stroke="#16233b" stroke-width="3"/>
+    </svg>
+    <div>
+      <h1>Ramp &amp; Sandpaper Lab</h1>
+      <p>Release a ball from different heights, read the speed meter at the bottom, then measure how far it travels on the sandpaper.</p>
+    </div>
+  </div>
+  <ol class="steps" aria-label="Steps">
+    <li><b>1</b> Set height</li><li><b>2</b> Release</li><li><b>3</b> Record</li><li><b>4</b> Graph</li>
+  </ol>
+</header>
+
+<main>
+  <section class="card lab" aria-label="Ramp simulation">
+    <div class="stage-wrap">
+      <canvas id="stage" role="img" aria-label="A ball on a ramp that rolls onto a strip of sandpaper with a tape measure"></canvas>
+      <div class="stage-tag" id="stageTag">Drag the ball up or down the ramp to choose a release height.</div>
+    </div>
+
+    <aside class="instruments" aria-label="Measuring instruments">
+      <div class="panel">
+        <h3>Speed meter <small>at the bottom of the ramp</small></h3>
+        <svg id="gauge" viewBox="0 0 220 200" role="img" aria-label="Speed meter dial"></svg>
+        <div class="lcd dim" id="lcdV"><span class="num">– –</span><span class="unit">m/s</span></div>
+      </div>
+      <div class="panel">
+        <h3>Distance on sandpaper</h3>
+        <div class="lcd dim" id="lcdD"><span class="num">– –</span><span class="unit">cm</span></div>
+      </div>
+      <div class="panel">
+        <h3>Energy of the ball <small>share of the starting energy</small></h3>
+        <div class="ebar"><span>Height (PE)</span><div class="track"><div class="fill pe" id="ePE"></div></div><b id="ePEt">100%</b></div>
+        <div class="ebar"><span>Motion (KE)</span><div class="track"><div class="fill ke" id="eKE"></div></div><b id="eKEt">0%</b></div>
+        <div class="ebar"><span>Friction heat</span><div class="track"><div class="fill ht" id="eHT"></div></div><b id="eHTt">0%</b></div>
+      </div>
+    </aside>
+
+    <div class="controls">
+      <div class="ctl height">
+        <label for="hRange">Release height</label>
+        <div class="hrow">
+          <input type="range" id="hRange" min="5" max="60" step="1" value="30">
+          <div class="numbox"><input type="number" id="hNum" min="5" max="60" step="1" value="30" inputmode="numeric" aria-label="Release height in centimetres"><span>cm</span></div>
+        </div>
+      </div>
+      <div class="ctl buttons">
+        <button class="btn primary" id="btnRelease">▶ Release ball</button>
+        <button class="btn gold" id="btnRecord" disabled>＋ Record trial</button>
+        <button class="btn ghost" id="btnReset">↺ Reset ball</button>
+      </div>
+      <div class="settings">
+        <label>Sandpaper
+          <select id="selGrade">
+            <option value="coarse">Coarse (P40)</option>
+            <option value="medium" selected>Medium (P120)</option>
+            <option value="fine">Fine (P400)</option>
+          </select>
+        </label>
+        <label>Ramp angle
+          <span class="inline"><input type="range" id="angleRange" min="20" max="45" step="1" value="30"><output id="angleOut">30°</output></span>
+        </label>
+        <label>Playback
+          <select id="selSpeed">
+            <option value="0.25">Slow motion ¼×</option>
+            <option value="0.5" selected>Slow motion ½×</option>
+            <option value="1">Real time 1×</option>
+          </select>
+        </label>
+        <label class="chk"><input type="checkbox" id="chkScatter"> Realistic measurement scatter</label>
+        <label class="chk"><input type="checkbox" id="chkAuto"> Auto-record when ball stops</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="data-grid">
+    <div class="card table-card">
+      <div class="card-head">
+        <h2>Data table</h2>
+        <p>Press <b>Record trial</b> after a run, or type your own readings. Choose a column for each graph axis with the <b class="chip x">X</b> and <b class="chip y">Y</b> buttons.</p>
+      </div>
+      <div class="tablewrap"><table id="dataTable"><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+      <div class="table-actions">
+        <button class="btn small" id="btnAddRow">＋ Blank row</button>
+        <button class="btn small" id="btnExample">Add example data</button>
+        <button class="btn small" id="btnCsv">⬇ Export CSV</button>
+        <button class="btn small danger" id="btnClear">Clear table</button>
+      </div>
+    </div>
+
+    <div class="card graph-card">
+      <div class="card-head"><h2>Graph</h2></div>
+      <div class="axis-pick">
+        <label class="axsel x"><span>X-axis</span><select id="selX"></select></label>
+        <button class="swap" id="btnSwap" title="Swap the axes" aria-label="Swap the axes">⇄</button>
+        <label class="axsel y"><span>Y-axis</span><select id="selY"></select></label>
+      </div>
+      <div class="graph-opts">
+        <label>Trend line
+          <select id="selFit">
+            <option value="none">None</option>
+            <option value="line">Straight line</option>
+            <option value="power">Power curve</option>
+          </select>
+        </label>
+        <label class="chk"><input type="checkbox" id="chkZero" checked> Start axes at 0</label>
+        <label class="chk"><input type="checkbox" id="chkJoin"> Join points</label>
+      </div>
+      <div id="graph" class="graph"><div class="tip" id="tip"></div></div>
+      <div id="fitInfo" class="fit-info"></div>
+    </div>
+  </section>
+
+  <details class="card notes">
+    <summary>How the model works &amp; teacher notes</summary>
+    <div class="notes-body">
+      <p><b>Model.</b> The ball starts from rest and slides down a smooth ramp, so its speed at the bottom depends only on the release height: <code>v = √(2gh)</code>, with g = 9.8 m/s². On the sandpaper, friction does work on the ball until it stops: <code>m·g·h = μ·m·g·d</code>, so <code>d = h / μ</code>. Ramp friction and the spin of the ball are ignored to keep the idea clear.</p>
+      <p id="answerKey"></p>
+      <p><b>Ideas to explore.</b> Predict the distance before you release. Does doubling the height double the speed? Double the distance? Change the sandpaper grade or the ramp angle and see what stays the same. Turn on <i>measurement scatter</i> to practise drawing a best-fit line through imperfect data.</p>
+    </div>
+  </details>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
