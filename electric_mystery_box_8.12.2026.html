@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>神秘黑盒子：對照實驗室 | Mystery Black Box Lab</title>
+    <style>
+        :root {
+            --bg-color: #eef2f7;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --primary: #3b82f6;
+            --danger: #ef4444;
+        }
+
+        html, body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            padding: 14px;
+            box-sizing: border-box;
+            padding-bottom: 80px;
+        }
+
+        /* 頂部標題列與語言切換 */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1120px;
+            margin: 4px 0 10px 0;
+            gap: 10px;
+        }
+
+        h1 {
+            color: #0f172a;
+            margin: 0;
+            font-size: 24px;
+            letter-spacing: 0.4px;
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: 22px;
+            padding: 3px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+        }
+
+        .lang-btn {
+            border: none;
+            background: transparent;
+            padding: 6px 14px;
+            border-radius: 18px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .lang-btn.active {
+            background: #3b82f6;
+            color: #ffffff;
+        }
+
+        .intro {
+            background: var(--card-bg);
+            padding: 14px 20px;
+            border-radius: 12px;
+            color: #475569;
+            font-size: 0.95rem;
+            text-align: center;
+            margin-bottom: 12px;
+            border-left: 5px solid var(--primary);
+            max-width: 1120px;
+            width: 100%;
+            line-height: 1.6;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+            box-sizing: border-box;
+        }
+
+        .tips-pill {
+            background: #e2e8f0;
+            color: #334155;
+            padding: 7px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-align: center;
+            max-width: 1120px;
+        }
+
+        /* 圖例 */
+        .legend-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 18px;
+            margin-bottom: 18px;
+            background: #fff;
+            padding: 10px 22px;
+            border-radius: 30px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+            max-width: 1120px;
+            box-sizing: border-box;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .legend-icon {
+            width: 30px;
+            height: 32px;
+            margin-right: 6px;
+        }
+
+        /* 四區域 2x2 佈局 */
+        .lab-wrapper {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            width: 100%;
+            max-width: 1120px;
+        }
+
+        @media (max-width: 820px) {
+            .lab-wrapper {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .circuit-region {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.07);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-top: 5px solid #cbd5e1;
+            box-sizing: border-box;
+        }
+
+        .region-1 { border-top-color: #3b82f6; }
+        .region-2 { border-top-color: #10b981; }
+        .region-3 { border-top-color: #f59e0b; }
+        .region-4 { border-top-color: #ec4899; }
+
+        .region-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 0 4px;
+            box-sizing: border-box;
+        }
+
+        .region-title {
+            font-weight: 800;
+            color: #334155;
+            font-size: 1.06rem;
+        }
+
+        .region-hint {
+            font-size: 0.78rem;
+            color: #94a3b8;
+        }
+
+        /* 控制面板 */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 10px;
+            width: 100%;
+        }
+
+        button.ctrl-btn {
+            padding: 7px 11px;
+            font-size: 13px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            color: white;
+            font-family: inherit;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.12);
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.1s, opacity 0.15s;
+        }
+        button.ctrl-btn:hover { opacity: 0.92; }
+        button.ctrl-btn:active { transform: translateY(2px); box-shadow: none; }
+
+        .btn-add { background-color: #3b82f6; }
+        .btn-bulb { background-color: #eab308; color: #422006 !important; }
+        .btn-flip { background-color: #64748b; }
+        .btn-clear { background-color: #ef4444; }
+
+        .btn-box { position: relative; opacity: 0.85; }
+        .btn-box.active-box {
+            opacity: 1;
+            outline: 3px solid #0f172a;
+            outline-offset: 1px;
+            transform: translateY(-1px);
+        }
+        .btn-box-a { background-color: #8b5cf6; }
+        .btn-box-b { background-color: #0ea5e9; }
+        .btn-box-c { background-color: #10b981; }
+        .btn-box-d { background-color: #f97316; }
+
+        /* 畫布 */
+        .canvas-wrap {
+            position: relative;
+            width: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        canvas.lab-canvas {
+            display: block;
+            touch-action: none;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 440 / 340;
+        }
+
+        /* 狀態列 */
+        .status-bar {
+            margin-top: 10px;
+            padding: 6px 14px;
+            background: #f1f5f9;
+            color: #475569;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            width: 92%;
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.25s, color 0.25s;
+        }
+        .status-warn { background: #fef3c7; color: #92400e; }
+        .status-error { background: #fee2e2; color: #b91c1c; animation: shake 0.4s; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        /* 筆記區 */
+        .quiz-section {
+            margin-top: 24px;
+            background: white;
+            padding: 22px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 1120px;
+            border-top: 5px solid #8b5cf6;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            box-sizing: border-box;
+        }
+
+        .quiz-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+        }
+
+        .quiz-top h3 { margin: 0; color: #1e293b; font-size: 1.2rem; }
+
+        .quiz-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .student-name-input {
+            padding: 6px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-family: inherit;
+            width: 150px;
+            background: #f8fafc;
+        }
+        .student-name-input:focus {
+            outline: 2px solid #3b82f6;
+            border-color: transparent;
+            background: #ffffff;
+        }
+
+        .save-badge {
+            font-size: 0.8rem;
+            color: #10b981;
+            font-weight: 600;
+            margin-right: 4px;
+        }
+
+        .btn-note {
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s;
+        }
+        .btn-note:hover { background: #e2e8f0; }
+
+        .btn-note-pdf {
+            background: #0f766e;
+            color: white;
+            border-color: #0f766e;
+        }
+        .btn-note-pdf:hover { background: #115e59; }
+
+        .btn-note-primary {
+            background: #8b5cf6;
+            color: white;
+            border-color: #8b5cf6;
+        }
+        .btn-note-primary:hover { background: #7c3aed; }
+
+        .quiz-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 14px;
+        }
+
+        .quiz-unit {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .quiz-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .quiz-label { font-weight: 800; font-size: 1.08rem; }
+        .label-a { color: #8b5cf6; }
+        .label-b { color: #0ea5e9; }
+        .label-c { color: #10b981; }
+        .label-d { color: #f97316; }
+
+        .quiz-select {
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.92rem;
+            background: white;
+            font-family: inherit;
+            max-width: 145px;
+        }
+
+        .quiz-reason {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.92rem;
+            resize: vertical;
+            box-sizing: border-box;
+            min-height: 74px;
+            background: white;
+        }
+        .quiz-reason:focus, .quiz-select:focus {
+            outline: 2px solid #3b82f6;
+            border-color: transparent;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="top-bar">
+        <h1 id="ui-title">⚡ 神秘黑盒子：對照實驗室</h1>
+        <div class="lang-switch" role="group" aria-label="Language Switch">
+            <button class="lang-btn active" id="lang-zh" onclick="setLanguage('zh')">中文</button>
+            <button class="lang-btn" id="lang-en" onclick="setLanguage('en')">English</button>
+        </div>
+    </div>
+
+    <div class="intro" id="ui-intro"></div>
+    <div class="tips-pill" id="ui-tips"></div>
+
+    <!-- 圖例 -->
+    <div class="legend-container">
+        <div class="legend-item">
+            <svg class="legend-icon" viewBox="0 0 32 34">
+                <rect x="11" y="23" width="10" height="7" rx="1" fill="#94a3b8" />
+                <circle cx="16" cy="14" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+                <path d="M 12 19 L 12 11 L 16 16 L 20 11 L 20 19" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="leg-off"></span>
+        </div>
+        <div class="legend-item">
+            <svg class="legend-icon" viewBox="0 0 32 34">
+                <line x1="16" y1="0" x2="16" y2="3" stroke="#eab308" stroke-width="2" stroke-linecap="round"/>
+                <line x1="3" y1="14" x2="6" y2="14" stroke="#eab308" stroke-width="2" stroke-linecap="round"/>
+                <line x1="26" y1="14" x2="29" y2="14" stroke="#eab308" stroke-width="2" stroke-linecap="round"/>
+                <rect x="11" y="23" width="10" height="7" rx="1" fill="#94a3b8" />
+                <circle cx="16" cy="14" r="9.5" fill="#fef08a" stroke="#eab308" stroke-width="1.5" />
+            </svg>
+            <span id="leg-dim"></span>
+        </div>
+        <div class="legend-item">
+            <svg class="legend-icon" viewBox="0 0 32 34">
+                <g stroke="#f59e0b" stroke-width="2" stroke-linecap="round">
+                    <line x1="16" y1="0" x2="16" y2="3"/>
+                    <line x1="5" y1="5" x2="8" y2="8"/>
+                    <line x1="27" y1="5" x2="24" y2="8"/>
+                    <line x1="2" y1="14" x2="5" y2="14"/>
+                    <line x1="27" y1="14" x2="30" y2="14"/>
+                </g>
+                <rect x="11" y="23" width="10" height="7" rx="1" fill="#94a3b8" />
+                <circle cx="16" cy="14" r="9.5" fill="#facc15" stroke="#d97706" stroke-width="1.5" />
+            </svg>
+            <span id="leg-normal"></span>
+        </div>
+        <div class="legend-item">
+            <svg class="legend-icon" viewBox="0 0 32 34">
+                <g stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round">
+                    <line x1="16" y1="0" x2="16" y2="3.5"/>
+                    <line x1="5" y1="3" x2="8.5" y2="6.5"/>
+                    <line x1="27" y1="3" x2="23.5" y2="6.5"/>
+                    <line x1="1" y1="14" x2="4.5" y2="14"/>
+                    <line x1="27.5" y1="14" x2="31" y2="14"/>
+                    <line x1="5" y1="23" x2="8" y2="20"/>
+                    <line x1="27" y1="23" x2="24" y2="20"/>
+                </g>
+                <circle cx="16" cy="14" r="11" fill="#fef08a" opacity="0.6" />
+                <rect x="11" y="23" width="10" height="7" rx="1" fill="#94a3b8" />
+                <circle cx="16" cy="14" r="9" fill="#ffffff" stroke="#f59e0b" stroke-width="2" />
+            </svg>
+            <span id="leg-bright"></span>
+        </div>
+        <div class="legend-item" style="color:#dc2626">
+            <svg class="legend-icon" viewBox="0 0 24 24" style="width:24px;height:24px;">
+                <path d="M12 2L1 21h22L12 2zm1 16h-2v-2h2v2zm0-4h-2v-4h2v4z" fill="#dc2626"/>
+            </svg>
+            <span id="leg-short"></span>
+        </div>
+    </div>
+
+    <!-- 4 個實驗區 -->
+    <div class="lab-wrapper">
+        <!-- 實驗區 1 -->
+        <div class="circuit-region region-1">
+            <div class="region-header">
+                <span class="region-title" id="title-lab-1"></span>
+                <span class="region-hint" data-i18n="regionHint"></span>
+            </div>
+            <div class="controls" id="controls-1">
+                <button class="ctrl-btn btn-add" data-i18n="btnBattery" onclick="sims[0].add('battery')"></button>
+                <button class="ctrl-btn btn-bulb" data-i18n="btnBulb" onclick="sims[0].add('bulb')"></button>
+                <button class="ctrl-btn btn-flip" data-i18n="btnFlip" onclick="sims[0].flipActive()"></button>
+                <button class="ctrl-btn btn-clear" data-i18n="btnClear" onclick="sims[0].clear()"></button>
+                <div style="flex-basis: 100%; height: 2px;"></div>
+                <button class="ctrl-btn btn-box btn-box-a" data-box="A" onclick="sims[0].add('box', 'A')">Box A</button>
+                <button class="ctrl-btn btn-box btn-box-b" data-box="B" onclick="sims[0].add('box', 'B')">Box B</button>
+                <button class="ctrl-btn btn-box btn-box-c" data-box="C" onclick="sims[0].add('box', 'C')">Box C</button>
+                <button class="ctrl-btn btn-box btn-box-d" data-box="D" onclick="sims[0].add('box', 'D')">Box D</button>
+            </div>
+            <div class="canvas-wrap"><canvas class="lab-canvas" id="canvas-1"></canvas></div>
+            <div class="status-bar" id="status-1"></div>
+        </div>
+
+        <!-- 實驗區 2 -->
+        <div class="circuit-region region-2">
+            <div class="region-header">
+                <span class="region-title" id="title-lab-2"></span>
+                <span class="region-hint" data-i18n="regionHint"></span>
+            </div>
+            <div class="controls" id="controls-2">
+                <button class="ctrl-btn btn-add" data-i18n="btnBattery" onclick="sims[1].add('battery')"></button>
+                <button class="ctrl-btn btn-bulb" data-i18n="btnBulb" onclick="sims[1].add('bulb')"></button>
+                <button class="ctrl-btn btn-flip" data-i18n="btnFlip" onclick="sims[1].flipActive()"></button>
+                <button class="ctrl-btn btn-clear" data-i18n="btnClear" onclick="sims[1].clear()"></button>
+                <div style="flex-basis: 100%; height: 2px;"></div>
+                <button class="ctrl-btn btn-box btn-box-a" data-box="A" onclick="sims[1].add('box', 'A')">Box A</button>
+                <button class="ctrl-btn btn-box btn-box-b" data-box="B" onclick="sims[1].add('box', 'B')">Box B</button>
+                <button class="ctrl-btn btn-box btn-box-c" data-box="C" onclick="sims[1].add('box', 'C')">Box C</button>
+                <button class="ctrl-btn btn-box btn-box-d" data-box="D" onclick="sims[1].add('box', 'D')">Box D</button>
+            </div>
+            <div class="canvas-wrap"><canvas class="lab-canvas" id="canvas-2"></canvas></div>
+            <div class="status-bar" id="status-2"></div>
+        </div>
+
+        <!-- 實驗區 3 -->
+        <div class="circuit-region region-3">
+            <div class="region-header">
+                <span class="region-title" id="title-lab-3"></span>
+                <span class="region-hint" data-i18n="regionHint"></span>
+            </div>
+            <div class="controls" id="controls-3">
+                <button class="ctrl-btn btn-add" data-i18n="btnBattery" onclick="sims[2].add('battery')"></button>
+                <button class="ctrl-btn btn-bulb" data-i18n="btnBulb" onclick="sims[2].add('bulb')"></button>
+                <button class="ctrl-btn btn-flip" data-i18n="btnFlip" onclick="sims[2].flipActive()"></button>
+                <button class="ctrl-btn btn-clear" data-i18n="btnClear" onclick="sims[2].clear()"></button>
+                <div style="flex-basis: 100%; height: 2px;"></div>
+                <button class="ctrl-btn btn-box btn-box-a" data-box="A" onclick="sims[2].add('box', 'A')">Box A</button>
+                <button class="ctrl-btn btn-box btn-box-b" data-box="B" onclick="sims[2].add('box', 'B')">Box B</button>
+                <button class="ctrl-btn btn-box btn-box-c" data-box="C" onclick="sims[2].add('box', 'C')">Box C</button>
+                <button class="ctrl-btn btn-box btn-box-d" data-box="D" onclick="sims[2].add('box', 'D')">Box D</button>
+            </div>
+            <div class="canvas-wrap"><canvas class="lab-canvas" id="canvas-3"></canvas></div>
+            <div class="status-bar" id="status-3"></div>
+        </div>
+
+        <!-- 實驗區 4 -->
+        <div class="circuit-region region-4">
+            <div class="region-header">
+                <span class="region-title" id="title-lab-4"></span>
+                <span class="region-hint" data-i18n="regionHint"></span>
+            </div>
+            <div class="controls" id="controls-4">
+                <button class="ctrl-btn btn-add" data-i18n="btnBattery" onclick="sims[3].add('battery')"></button>
+                <button class="ctrl-btn btn-bulb" data-i18n="btnBulb" onclick="sims[3].add('bulb')"></button>
+                <button class="ctrl-btn btn-flip" data-i18n="btnFlip" onclick="sims[3].flipActive()"></button>
+                <button class="ctrl-btn btn-clear" data-i18n="btnClear" onclick="sims[3].clear()"></button>
+                <div style="flex-basis: 100%; height: 2px;"></div>
+                <button class="ctrl-btn btn-box btn-box-a" data-box="A" onclick="sims[3].add('box', 'A')">Box A</button>
+                <button class="ctrl-btn btn-box btn-box-b" data-box="B" onclick="sims[3].add('box', 'B')">Box B</button>
+                <button class="ctrl-btn btn-box btn-box-c" data-box="C" onclick="sims[3].add('box', 'C')">Box C</button>
+                <button class="ctrl-btn btn-box btn-box-d" data-box="D" onclick="sims[3].add('box', 'D')">Box D</button>
+            </div>
+            <div class="canvas-wrap"><canvas class="lab-canvas" id="canvas-4"></canvas></div>
+            <div class="status-bar" id="status-4"></div>
+        </div>
+    </div>
+
+    <!-- 筆記區 -->
+    <div class="quiz-section">
+        <div class="quiz-top">
+            <h3 id="ui-quiz-title"></h3>
+            <div class="quiz-actions">
+                <input type="text" id="student-name" class="student-name-input" placeholder="姓名 / 班級">
+                <span class="save-badge" id="save-badge"></span>
+                <button class="btn-note btn-note-pdf" id="btn-download-pdf" onclick="downloadNotesPDF()"></button>
+                <button class="btn-note btn-note-primary" id="btn-copy-notes" onclick="copyNotes()"></button>
+                <button class="btn-note" id="btn-reset-notes" onclick="resetNotes()"></button>
+            </div>
+        </div>
+        <div class="quiz-grid">
+            <div class="quiz-unit">
+                <div class="quiz-header">
+                    <span class="quiz-label label-a">Box A</span>
+                    <select class="quiz-select" id="guess-A">
+                        <option value=""></option>
+                        <option value="battery"></option>
+                        <option value="wire"></option>
+                        <option value="bulb"></option>
+                        <option value="empty"></option>
+                    </select>
+                </div>
+                <textarea class="quiz-reason" id="reason-A"></textarea>
+            </div>
+            <div class="quiz-unit">
+                <div class="quiz-header">
+                    <span class="quiz-label label-b">Box B</span>
+                    <select class="quiz-select" id="guess-B">
+                        <option value=""></option>
+                        <option value="battery"></option>
+                        <option value="wire"></option>
+                        <option value="bulb"></option>
+                        <option value="empty"></option>
+                    </select>
+                </div>
+                <textarea class="quiz-reason" id="reason-B"></textarea>
+            </div>
+            <div class="quiz-unit">
+                <div class="quiz-header">
+                    <span class="quiz-label label-c">Box C</span>
+                    <select class="quiz-select" id="guess-C">
+                        <option value=""></option>
+                        <option value="battery"></option>
+                        <option value="wire"></option>
+                        <option value="bulb"></option>
+                        <option value="empty"></option>
+                    </select>
+                </div>
+                <textarea class="quiz-reason" id="reason-C"></textarea>
+            </div>
+            <div class="quiz-unit">
+                <div class="quiz-header">
+                    <span class="quiz-label label-d">Box D</span>
+                    <select class="quiz-select" id="guess-D">
+                        <option value=""></option>
+                        <option value="battery"></option>
+                        <option value="wire"></option>
+                        <option value="bulb"></option>
+                        <option value="empty"></option>
+                    </select>
+                </div>
+                <textarea class="quiz-reason" id="reason-D"></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 多國語系字典 (zh-TW / en) ---
+    let currentLang = 'zh';
+
+    const I18N = {
+        zh: {
+            pageTitle: '神秘黑盒子：對照實驗室',
+            title: '⚡ 神秘黑盒子：對照實驗室',
+            intro: '<b>實驗任務：</b>在下方四個實驗區分別組裝電路（例如同時測試 <b>Box A～D</b>），直接比較燈泡的亮度與反應！試著單獨使用盒子、搭配電池串聯或並聯，並試試<b>「⇄ 翻轉」</b>盒子方向，找出四個盒子的真正身份。',
+            tips: '💡 操作：拖曳元件移動 ｜ 從黑點拉出電線 ｜ 點選電線/元件可刪除（或雙擊/右鍵）',
+            legOff: '不亮 (Not Lit)',
+            legDim: '暗 (Dim)',
+            legNormal: '正常 (Normal)',
+            legBright: '超亮 (Bright)',
+            legShort: '短路 (Short)',
+            labNames: ['🔵 實驗區 1', '🟢 實驗區 2', '🟡 實驗區 3', '🟣 實驗區 4'],
+            regionHint: '拖曳與接線測試',
+            btnBattery: '➕ 電池',
+            btnBulb: '💡 燈泡',
+            btnFlip: '⇄ 翻轉',
+            btnClear: '🗑️ 清除',
+            statusEmpty: '等待操作：請加入元件',
+            statusTesting: '實驗中...',
+            statusShort: '⚠️ 短路警告！電路過熱！',
+            statusCleared: '已清除所有元件與電線',
+            statusMaxBattery: '提示：每個實驗區限放 1 個電池',
+            statusMaxBulb: '提示：每個實驗區限放 1 個燈泡',
+            statusFlipEmpty: '請先加入「電池」或「神秘盒子」再翻轉',
+            quizTitle: '📝 實驗筆記：神秘盒子的真正身份',
+            studentPlaceholder: '姓名 / 班級（選填）',
+            btnDownloadPDF: '📄 下載 PDF',
+            btnCopy: '📋 複製筆記',
+            btnCopied: '✅ 已複製！',
+            btnReset: '🗑️ 重設筆記',
+            savedBadge: '💾 已自動儲存',
+            resetConfirm: '確定要清空所有盒子的筆記內容嗎？',
+            resetDone: '已重設',
+            optPlaceholder: '我覺得是...',
+            optBattery: '電池',
+            optWire: '電線',
+            optBulb: '燈泡',
+            optEmpty: '空盒（斷路）',
+            reasonPlaceholder: '寫下你的實驗證據與理由...',
+            pdfTitle: '神秘黑盒子：實驗筆記報告',
+            pdfStudent: '學生姓名 / 班級：',
+            pdfDate: '匯出時間：',
+            pdfGuessLabel: '推測內容物：',
+            pdfReasonLabel: '實驗證據與理由：',
+            pdfUnselected: '（尚未選擇）',
+            pdfNoReason: '（未填寫理由）',
+            pdfUnknown: '尚未判斷',
+            pdfFilename: '神秘黑盒子實驗筆記.pdf'
+        },
+        en: {
+            pageTitle: 'Mystery Black Box: Comparative Lab',
+            title: '⚡ Mystery Black Box: Comparative Lab',
+            intro: '<b>Mission:</b> Build circuits across the 4 lab benches below (e.g., testing <b>Box A–D</b> side by side) and compare bulb brightness! Try testing a box alone, in series/parallel with a battery, or using <b>"⇄ Flip"</b> to uncover what is inside each box.',
+            tips: '💡 Controls: Drag components to move ｜ Drag from black dots to wire ｜ Click & tap × (or double-click / right-click) to delete',
+            legOff: 'Not Lit',
+            legDim: 'Dim',
+            legNormal: 'Normal',
+            legBright: 'Bright',
+            legShort: 'Short Circuit',
+            labNames: ['🔵 Lab 1', '🟢 Lab 2', '🟡 Lab 3', '🟣 Lab 4'],
+            regionHint: 'Build & compare',
+            btnBattery: '➕ Battery',
+            btnBulb: '💡 Bulb',
+            btnFlip: '⇄ Flip',
+            btnClear: '🗑️ Clear',
+            statusEmpty: 'Ready: Add components',
+            statusTesting: 'Testing...',
+            statusShort: '⚠️ Short Circuit! Overheating!',
+            statusCleared: 'Cleared all components and wires',
+            statusMaxBattery: 'Limit: Max 1 battery per lab',
+            statusMaxBulb: 'Limit: Max 1 bulb per lab',
+            statusFlipEmpty: 'Add a Battery or Mystery Box first to flip',
+            quizTitle: '📝 Lab Notes: Identify the Mystery Boxes',
+            studentPlaceholder: 'Name / Class (optional)',
+            btnDownloadPDF: '📄 Download PDF',
+            btnCopy: '📋 Copy Notes',
+            btnCopied: '✅ Copied!',
+            btnReset: '🗑️ Reset Notes',
+            savedBadge: '💾 Auto-saved',
+            resetConfirm: 'Are you sure you want to clear all lab notes?',
+            resetDone: 'Reset done',
+            optPlaceholder: 'I think it is...',
+            optBattery: 'Battery',
+            optWire: 'Wire',
+            optBulb: 'Bulb',
+            optEmpty: 'Empty (Open)',
+            reasonPlaceholder: 'Write your observations and reasons...',
+            pdfTitle: 'Mystery Black Box: Lab Report',
+            pdfStudent: 'Student / Class: ',
+            pdfDate: 'Exported: ',
+            pdfGuessLabel: 'Hypothesis: ',
+            pdfReasonLabel: 'Evidence & Reasoning:',
+            pdfUnselected: '(Not selected)',
+            pdfNoReason: '(No reason provided)',
+            pdfUnknown: 'Undecided',
+            pdfFilename: 'mystery-black-box-report.pdf'
+        }
+    };
+
+    function t(key) {
+        return I18N[currentLang][key];
+    }
+
+    function setLanguage(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang === 'zh' ? 'zh-TW' : 'en';
+        document.title = t('pageTitle');
+
+        document.getElementById('lang-zh').classList.toggle('active', lang === 'zh');
+        document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+
+        document.getElementById('ui-title').textContent = t('title');
+        document.getElementById('ui-intro').innerHTML = t('intro');
+        document.getElementById('ui-tips').textContent = t('tips');
+
+        document.getElementById('leg-off').textContent = t('legOff');
+        document.getElementById('leg-dim').textContent = t('legDim');
+        document.getElementById('leg-normal').textContent = t('legNormal');
+        document.getElementById('leg-bright').textContent = t('legBright');
+        document.getElementById('leg-short').textContent = t('legShort');
+
+        for (let i = 0; i < 4; i++) {
+            document.getElementById(`title-lab-${i + 1}`).textContent = t('labNames')[i];
+        }
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            el.textContent = t(el.dataset.i18n);
+        });
+
+        document.getElementById('ui-quiz-title').textContent = t('quizTitle');
+        document.getElementById('student-name').placeholder = t('studentPlaceholder');
+        document.getElementById('btn-download-pdf').textContent = t('btnDownloadPDF');
+        document.getElementById('btn-copy-notes').textContent = t('btnCopy');
+        document.getElementById('btn-reset-notes').textContent = t('btnReset');
+
+        BOX_IDS.forEach(id => {
+            const sel = document.getElementById(`guess-${id}`);
+            sel.options[0].textContent = t('optPlaceholder');
+            sel.options[1].textContent = t('optBattery');
+            sel.options[2].textContent = t('optWire');
+            sel.options[3].textContent = t('optBulb');
+            sel.options[4].textContent = t('optEmpty');
+            document.getElementById(`reason-${id}`).placeholder = t('reasonPlaceholder');
+        });
+
+        if (typeof sims !== 'undefined') {
+            sims.forEach(s => s.refreshStatusText());
+        }
+        try { localStorage.setItem('electric_mystery_box_lang', lang); } catch (e) {}
+    }
+
+    // --- 畫布常數與物理求解器 ---
+    const LOGICAL_W = 440;
+    const LOGICAL_H = 340;
+    const R_INT = 0.04;
+    const R_WIRE = 0.0005;
+    const R_BULB = 1.0;
+    const V_BATT = 1.5;
+    const G_LEAK = 1e-8;
+    const SHORT_CURRENT_THRESHOLD = 5.0;
+
+    function solveLinearSystem(A, b) {
+        const n = b.length;
+        const M = A.map((row, i) => [...row, b[i]]);
+        for (let col = 0; col < n; col++) {
+            let maxRow = col;
+            for (let row = col + 1; row < n; row++) {
+                if (Math.abs(M[row][col]) > Math.abs(M[maxRow][col])) maxRow = row;
+            }
+            [M[col], M[maxRow]] = [M[maxRow], M[col]];
+            const pivot = M[col][col];
+            if (Math.abs(pivot) < 1e-14) continue;
+            for (let row = col + 1; row < n; row++) {
+                const factor = M[row][col] / pivot;
+                for (let k = col; k <= n; k++) M[row][k] -= factor * M[col][k];
+            }
+        }
+        const x = new Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+            let sum = M[i][n];
+            for (let j = i + 1; j < n; j++) sum -= M[i][j] * x[j];
+            x[i] = Math.abs(M[i][i]) > 1e-14 ? sum / M[i][i] : 0;
+        }
+        return x;
+    }
+
+    // --- 元件定義 ---
+    class Component {
+        constructor(type, x, y, subType = null) {
+            this.id = Math.random().toString(36).substr(2, 9);
+            this.type = type;
+            this.subType = subType;
+            this.x = x;
+            this.y = y;
+            this.flipped = false;
+            this.current = 0;
+            this.isOverheated = false;
+
+            if (type === 'battery') {
+                this.width = 108;
+                this.height = 44;
+                this.nodes = [{ x: -54, y: 0 }, { x: 54, y: 0 }];
+            } else if (type === 'bulb') {
+                this.width = 56;
+                this.height = 84;
+                this.nodes = [{ x: 0, y: 40 }, { x: 18, y: 22 }];
+            } else if (type === 'box') {
+                this.width = 114;
+                this.height = 62;
+                this.nodes = [{ x: -57, y: 0 }, { x: 57, y: 0 }];
+            }
+        }
+
+        getWorldNode(idx) {
+            return {
+                x: this.x + this.nodes[idx].x,
+                y: this.y + this.nodes[idx].y,
+                parentId: this.id,
+                nodeIndex: idx
+            };
+        }
+
+        checkNode(mx, my, r) {
+            let closest = null, minD = r;
+            for (let i = 0; i < this.nodes.length; i++) {
+                const wn = this.getWorldNode(i);
+                const d = Math.hypot(mx - wn.x, my - wn.y);
+                if (d < minD) { minD = d; closest = wn; }
+            }
+            return closest;
+        }
+
+        isHit(mx, my) {
+            return mx >= this.x - this.width / 2 - 4 &&
+                   mx <= this.x + this.width / 2 + 4 &&
+                   my >= this.y - this.height / 2 - 4 &&
+                   my <= this.y + this.height / 2 + 4;
+        }
+
+        getBrightnessLevel() {
+            if (this.type !== 'bulb') return 0;
+            const I = Math.abs(this.current);
+            if (I < 0.15) return 0;
+            if (I < 1.05) return 1;
+            if (I < 2.0) return 2;
+            return 3;
+        }
+
+        draw(ctx, isSelected, hoveredNodeIdx, time) {
+            if (isSelected) {
+                ctx.save();
+                ctx.strokeStyle = '#3b82f6';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 4]);
+                ctx.strokeRect(-this.width / 2 - 8, -this.height / 2 - 8, this.width + 16, this.height + 16);
+                ctx.restore();
+            }
+
+            if (this.type === 'battery') this.drawBattery(ctx);
+            else if (this.type === 'bulb') this.drawBulb(ctx, time);
+            else if (this.type === 'box') this.drawBox(ctx);
+
+            this.nodes.forEach((n, i) => {
+                const isHovered = (hoveredNodeIdx === i);
+                if (isHovered) {
+                    ctx.beginPath();
+                    ctx.arc(n.x, n.y, 12, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(59, 130, 246, 0.22)';
+                    ctx.fill();
+                }
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, isHovered ? 8 : 6.5, 0, Math.PI * 2);
+                ctx.fillStyle = isHovered ? '#2563eb' : '#1e293b';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        }
+
+        drawBattery(ctx) {
+            ctx.save();
+            if (this.flipped) ctx.scale(-1, 1);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(46, -10, 9, 20, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            const bodyGrad = ctx.createLinearGradient(0, -21, 0, 21);
+            if (this.isOverheated) {
+                bodyGrad.addColorStop(0, '#ef4444');
+                bodyGrad.addColorStop(0.5, '#dc2626');
+                bodyGrad.addColorStop(1, '#991b1b');
+            } else {
+                bodyGrad.addColorStop(0, '#475569');
+                bodyGrad.addColorStop(0.4, '#334155');
+                bodyGrad.addColorStop(1, '#1e293b');
+            }
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath();
+            ctx.roundRect(-48, -21, 96, 42, 5);
+            ctx.fill();
+
+            const goldGrad = ctx.createLinearGradient(0, -21, 0, 21);
+            goldGrad.addColorStop(0, '#fbbf24');
+            goldGrad.addColorStop(0.45, '#f59e0b');
+            goldGrad.addColorStop(1, '#b45309');
+            ctx.fillStyle = this.isOverheated ? '#fca5a5' : goldGrad;
+            ctx.beginPath();
+            ctx.roundRect(14, -21, 34, 42, [0, 5, 5, 0]);
+            ctx.fill();
+
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(-48, -21, 96, 42, 5);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.font = 'bold 18px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const posX = this.flipped ? -31 : 31;
+            const negX = this.flipped ? 31 : -31;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillText('+', posX, 1);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillText('−', negX, 0);
+
+            ctx.font = 'bold 11px Arial';
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText('1.5V', this.flipped ? 5 : -5, 1);
+
+            if (this.isOverheated) {
+                ctx.font = '16px Arial';
+                ctx.fillText('🔥', 0, -32);
+            }
+        }
+
+        drawBulb(ctx, time) {
+            const level = this.getBrightnessLevel();
+
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.moveTo(-9, 32); ctx.lineTo(9, 32);
+            ctx.lineTo(5, 41); ctx.lineTo(-5, 41);
+            ctx.closePath();
+            ctx.fill();
+
+            const screwGrad = ctx.createLinearGradient(-15, 0, 15, 0);
+            screwGrad.addColorStop(0, '#94a3b8');
+            screwGrad.addColorStop(0.5, '#e2e8f0');
+            screwGrad.addColorStop(1, '#64748b');
+            ctx.fillStyle = screwGrad;
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(-15, 10, 30, 23, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-15, 16); ctx.lineTo(15, 19);
+            ctx.moveTo(-15, 22); ctx.lineTo(15, 25);
+            ctx.moveTo(-15, 28); ctx.lineTo(15, 31);
+            ctx.stroke();
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(14, 19, 5, 6);
+
+            const cx = 0, cy = -12, r = 24;
+            if (level > 0) {
+                const pulse = 1 + Math.sin(time * 0.006) * 0.04;
+                const auraRadius = r * (level === 1 ? 1.5 : level === 2 ? 2.1 : 2.9) * pulse;
+                const rayCount = level === 1 ? 4 : level === 2 ? 8 : 12;
+                const rayLen = level === 1 ? 10 : level === 2 ? 17 : 26;
+                const rayColor = level === 1 ? 'rgba(234, 179, 8, 0.7)' : level === 2 ? 'rgba(245, 158, 11, 0.9)' : 'rgba(245, 158, 11, 1)';
+
+                const aura = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, auraRadius);
+                if (level === 1) {
+                    aura.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+                    aura.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                } else if (level === 2) {
+                    aura.addColorStop(0, 'rgba(250, 204, 21, 0.95)');
+                    aura.addColorStop(0.6, 'rgba(253, 224, 71, 0.4)');
+                    aura.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                } else {
+                    aura.addColorStop(0, 'rgba(255, 255, 255, 1)');
+                    aura.addColorStop(0.45, 'rgba(253, 224, 71, 0.85)');
+                    aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                }
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(cx, cy, auraRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.save();
+                ctx.strokeStyle = rayColor;
+                ctx.lineWidth = level === 3 ? 3 : 2.2;
+                ctx.lineCap = 'round';
+                for (let i = 0; i < rayCount; i++) {
+                    const angle = (i / rayCount) * Math.PI * 2 - Math.PI / 2;
+                    if (Math.sin(angle) > 0.8) continue;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(angle) * (r + 5), cy + Math.sin(angle) * (r + 5));
+                    ctx.lineTo(cx + Math.cos(angle) * (r + 5 + rayLen), cy + Math.sin(angle) * (r + 5 + rayLen));
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            let bulbFill = '#e2e8f0', bulbStroke = '#94a3b8';
+            if (level === 1) { bulbFill = '#fef08a'; bulbStroke = '#eab308'; }
+            else if (level === 2) { bulbFill = '#facc15'; bulbStroke = '#d97706'; }
+            else if (level === 3) { bulbFill = '#ffffff'; bulbStroke = '#f59e0b'; }
+
+            ctx.fillStyle = bulbFill;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = bulbStroke;
+            ctx.lineWidth = level === 3 ? 2.5 : 1.6;
+            ctx.stroke();
+
+            if (level === 0) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.beginPath();
+                ctx.ellipse(-9, -20, 4, 7, Math.PI / 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-6, 10); ctx.lineTo(-6, -12);
+                ctx.lineTo(0, -5); ctx.lineTo(6, -12); ctx.lineTo(6, 10);
+                ctx.stroke();
+            }
+        }
+
+        drawBox(ctx) {
+            const colors = {
+                A: ['#8b5cf6', '#6d28d9'],
+                B: ['#0ea5e9', '#0369a1'],
+                C: ['#10b981', '#047857'],
+                D: ['#f97316', '#c2410c']
+            };
+            const [c1, c2] = colors[this.subType] || ['#8b5cf6', '#6d28d9'];
+
+            const grad = ctx.createLinearGradient(-57, -31, 57, 31);
+            if (this.isOverheated) {
+                grad.addColorStop(0, '#ef4444');
+                grad.addColorStop(1, '#991b1b');
+            } else {
+                grad.addColorStop(0, c1);
+                grad.addColorStop(1, c2);
+            }
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(-57, -31, 114, 62, 10);
+            ctx.fill();
+
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            [[-47, -21], [47, -21], [-47, 21], [47, 21]].forEach(([sx, sy]) => {
+                ctx.beginPath();
+                ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 方向標記圓點（辨識盒子是否翻轉用，不透漏極性）
+            const markX = this.flipped ? -41 : 41;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            ctx.arc(markX, 0, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 21px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Box ' + this.subType, 0, 1);
+
+            if (this.isOverheated) {
+                ctx.font = '16px Arial';
+                ctx.fillText('🔥', 0, -40);
+            }
+        }
+    }
+
+    // --- 模擬器核心 ---
+    class CircuitSimulator {
+        constructor(canvasId, statusId, controlsId) {
+            this.canvas = document.getElementById(canvasId);
+            this.ctx = this.canvas.getContext('2d');
+            this.statusBar = document.getElementById(statusId);
+            this.controlsEl = document.getElementById(controlsId);
+
+            this.components = [];
+            this.wires = [];
+            this.isShortCircuit = false;
+            this.statusKey = 'statusEmpty';
+            this.statusType = 'normal';
+
+            this.isDragging = false;
+            this.dragTarget = null;
+            this.dragOffsetX = 0;
+            this.dragOffsetY = 0;
+            this.wireStartNode = null;
+            this.snapNode = null;
+            this.mouseX = 0;
+            this.mouseY = 0;
+
+            this.selectedCompId = null;
+            this.selectedWireIdx = -1;
+            this.hoveredNode = null;
+            this.hoveredWireIdx = -1;
+            this.lastTapTime = 0;
+            this.SNAP_RADIUS = 22;
+
+            this.setupHiDPI();
+            window.addEventListener('resize', () => this.setupHiDPI());
+            this.bindEvents();
+            this.refreshStatusText();
+        }
+
+        setupHiDPI() {
+            const dpr = window.devicePixelRatio || 1;
+            this.canvas.width = LOGICAL_W * dpr;
+            this.canvas.height = LOGICAL_H * dpr;
+            this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        setStatus(key, type = 'normal') {
+            this.statusKey = key;
+            this.statusType = type;
+            this.refreshStatusText();
+        }
+
+        refreshStatusText() {
+            this.statusBar.innerText = t(this.statusKey);
+            this.statusBar.className = 'status-bar';
+            if (this.statusType === 'error') this.statusBar.classList.add('status-error');
+            else if (this.statusType === 'warn') this.statusBar.classList.add('status-warn');
+        }
+
+        add(type, subType = null) {
+            if (type === 'battery' && this.components.some(c => c.type === 'battery')) {
+                this.setStatus('statusMaxBattery', 'warn');
+                return;
+            }
+            if (type === 'bulb' && this.components.some(c => c.type === 'bulb')) {
+                this.setStatus('statusMaxBulb', 'warn');
+                return;
+            }
+            if (type === 'box') {
+                const oldBox = this.components.find(c => c.type === 'box');
+                if (oldBox) {
+                    const oldX = oldBox.x, oldY = oldBox.y;
+                    this.removeComponent(oldBox);
+                    const newBox = new Component('box', oldX, oldY, subType);
+                    this.components.push(newBox);
+                    this.selectedCompId = newBox.id;
+                    this.selectedWireIdx = -1;
+                    this.updateBoxButtons();
+                    this.solveCircuit();
+                    return;
+                }
+            }
+
+            let x = LOGICAL_W * 0.5, y = LOGICAL_H * 0.25;
+            if (type === 'battery') { x = LOGICAL_W * 0.5; y = LOGICAL_H * 0.22; }
+            else if (type === 'bulb') { x = LOGICAL_W * 0.27; y = LOGICAL_H * 0.72; }
+            else if (type === 'box') { x = LOGICAL_W * 0.72; y = LOGICAL_H * 0.72; }
+
+            const comp = new Component(type, x, y, subType);
+            this.components.push(comp);
+            this.selectedCompId = comp.id;
+            this.selectedWireIdx = -1;
+            this.updateBoxButtons();
+            this.solveCircuit();
+        }
+
+        flipActive() {
+            let target = this.components.find(c => c.id === this.selectedCompId && (c.type === 'battery' || c.type === 'box'));
+            if (!target) {
+                target = this.components.find(c => c.type === 'box') || this.components.find(c => c.type === 'battery');
+            }
+            if (!target) {
+                this.setStatus('statusFlipEmpty', 'warn');
+                return;
+            }
+            target.flipped = !target.flipped;
+            this.selectedCompId = target.id;
+            this.solveCircuit();
+        }
+
+        clear() {
+            this.components = [];
+            this.wires = [];
+            this.selectedCompId = null;
+            this.selectedWireIdx = -1;
+            this.updateBoxButtons();
+            this.solveCircuit();
+            this.setStatus('statusCleared', 'normal');
+        }
+
+        updateBoxButtons() {
+            const box = this.components.find(c => c.type === 'box');
+            const btns = this.controlsEl.querySelectorAll('.btn-box');
+            btns.forEach(btn => {
+                if (box && btn.dataset.box === box.subType) btn.classList.add('active-box');
+                else btn.classList.remove('active-box');
+            });
+        }
+
+        removeComponent(comp) {
+            this.components = this.components.filter(c => c.id !== comp.id);
+            this.wires = this.wires.filter(w => w.startCompId !== comp.id && w.endCompId !== comp.id);
+            if (this.selectedCompId === comp.id) this.selectedCompId = null;
+            this.selectedWireIdx = -1;
+            this.updateBoxButtons();
+            this.solveCircuit();
+        }
+
+        removeWire(idx) {
+            if (idx >= 0 && idx < this.wires.length) {
+                this.wires.splice(idx, 1);
+                this.selectedWireIdx = -1;
+                this.hoveredWireIdx = -1;
+                this.solveCircuit();
+            }
+        }
+
+        solveCircuit() {
+            this.isShortCircuit = false;
+            this.components.forEach(c => { c.current = 0; c.isOverheated = false; });
+            this.wires.forEach(w => { w.current = 0; w.isHot = false; });
+
+            if (this.components.length === 0) {
+                this.setStatus('statusEmpty', 'normal');
+                return;
+            }
+
+            const nodeMap = new Map();
+            let nodeCount = 0;
+            for (const c of this.components) {
+                nodeMap.set(`${c.id}:0`, nodeCount++);
+                nodeMap.set(`${c.id}:1`, nodeCount++);
+            }
+
+            const G = Array.from({ length: nodeCount }, () => new Array(nodeCount).fill(0));
+            const I = new Array(nodeCount).fill(0);
+            for (let k = 0; k < nodeCount; k++) G[k][k] += G_LEAK;
+
+            const addResistor = (n1, n2, R) => {
+                const g = 1 / R;
+                G[n1][n1] += g;
+                G[n2][n2] += g;
+                G[n1][n2] -= g;
+                G[n2][n1] -= g;
+            };
+
+            for (const c of this.components) {
+                const n0 = nodeMap.get(`${c.id}:0`);
+                const n1 = nodeMap.get(`${c.id}:1`);
+
+                if (c.type === 'battery' || (c.type === 'box' && c.subType === 'A')) {
+                    const pNode = c.flipped ? n0 : n1;
+                    const nNode = c.flipped ? n1 : n0;
+                    const gInt = 1 / R_INT;
+                    const Is = V_BATT * gInt;
+                    addResistor(pNode, nNode, R_INT);
+                    I[pNode] += Is;
+                    I[nNode] -= Is;
+                } else if (c.type === 'bulb' || (c.type === 'box' && c.subType === 'D')) {
+                    addResistor(n0, n1, R_BULB);
+                } else if (c.type === 'box' && c.subType === 'C') {
+                    addResistor(n0, n1, R_WIRE);
+                }
+            }
+
+            for (const w of this.wires) {
+                const n1 = nodeMap.get(`${w.startCompId}:${w.startNodeIdx}`);
+                const n2 = nodeMap.get(`${w.endCompId}:${w.endNodeIdx}`);
+                if (n1 !== undefined && n2 !== undefined) addResistor(n1, n2, R_WIRE);
+            }
+
+            const V = solveLinearSystem(G, I);
+
+            for (const w of this.wires) {
+                const n1 = nodeMap.get(`${w.startCompId}:${w.startNodeIdx}`);
+                const n2 = nodeMap.get(`${w.endCompId}:${w.endNodeIdx}`);
+                const curr = (V[n1] - V[n2]) / R_WIRE;
+                w.current = curr;
+                if (Math.abs(curr) > SHORT_CURRENT_THRESHOLD) {
+                    w.isHot = true;
+                    this.isShortCircuit = true;
+                }
+            }
+
+            for (const c of this.components) {
+                const n0 = nodeMap.get(`${c.id}:0`);
+                const n1 = nodeMap.get(`${c.id}:1`);
+
+                if (c.type === 'battery' || (c.type === 'box' && c.subType === 'A')) {
+                    const pNode = c.flipped ? n0 : n1;
+                    const nNode = c.flipped ? n1 : n0;
+                    const curr = (V_BATT - (V[pNode] - V[nNode])) / R_INT;
+                    c.current = curr;
+                    if (Math.abs(curr) > SHORT_CURRENT_THRESHOLD) {
+                        c.isOverheated = true;
+                        this.isShortCircuit = true;
+                    }
+                } else if (c.type === 'bulb' || (c.type === 'box' && c.subType === 'D')) {
+                    c.current = (V[n0] - V[n1]) / R_BULB;
+                } else if (c.type === 'box' && c.subType === 'C') {
+                    c.current = (V[n0] - V[n1]) / R_WIRE;
+                    if (Math.abs(c.current) > SHORT_CURRENT_THRESHOLD) {
+                        c.isOverheated = true;
+                        this.isShortCircuit = true;
+                    }
+                }
+            }
+
+            // 不提示是否通路或斷路，統一只顯示「實驗中...」（僅短路顯示警告）
+            if (this.isShortCircuit) {
+                this.setStatus('statusShort', 'error');
+            } else {
+                this.setStatus('statusTesting', 'normal');
+            }
+        }
+
+        getPos(e) {
+            const rect = this.canvas.getBoundingClientRect();
+            const sx = LOGICAL_W / rect.width;
+            const sy = LOGICAL_H / rect.height;
+            let cx, cy;
+            if (e.touches && e.touches.length > 0) { cx = e.touches[0].clientX; cy = e.touches[0].clientY; }
+            else if (e.changedTouches && e.changedTouches.length > 0) { cx = e.changedTouches[0].clientX; cy = e.changedTouches[0].clientY; }
+            else { cx = e.clientX; cy = e.clientY; }
+            return { x: (cx - rect.left) * sx, y: (cy - rect.top) * sy };
+        }
+
+        getWireGeometry(w) {
+            const c1 = this.components.find(c => c.id === w.startCompId);
+            const c2 = this.components.find(c => c.id === w.endCompId);
+            if (!c1 || !c2) return null;
+            const p1 = c1.getWorldNode(w.startNodeIdx);
+            const p2 = c2.getWorldNode(w.endNodeIdx);
+            const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            const sag = Math.min(34, dist * 0.18 + 10);
+            const cx = (p1.x + p2.x) / 2;
+            const cy = (p1.y + p2.y) / 2 + sag;
+            const mx = 0.25 * p1.x + 0.5 * cx + 0.25 * p2.x;
+            const my = 0.25 * p1.y + 0.5 * cy + 0.25 * p2.y;
+            return { p1, p2, cx, cy, mx, my };
+        }
+
+        checkWireHit(w, mx, my) {
+            const g = this.getWireGeometry(w);
+            if (!g) return false;
+            const steps = 16;
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const mt = 1 - t;
+                const bx = mt * mt * g.p1.x + 2 * mt * t * g.cx + t * t * g.p2.x;
+                const by = mt * mt * g.p1.y + 2 * mt * t * g.cy + t * t * g.p2.y;
+                if (Math.hypot(mx - bx, my - by) < 13) return true;
+            }
+            return false;
+        }
+
+        getDeleteBadgePos() {
+            if (this.selectedWireIdx >= 0 && this.wires[this.selectedWireIdx]) {
+                const g = this.getWireGeometry(this.wires[this.selectedWireIdx]);
+                if (g) return { x: g.mx, y: g.my - 14, kind: 'wire', idx: this.selectedWireIdx };
+            }
+            if (this.selectedCompId) {
+                const c = this.components.find(comp => comp.id === this.selectedCompId);
+                if (c) return { x: c.x + c.width / 2 + 8, y: c.y - c.height / 2 - 8, kind: 'comp', comp: c };
+            }
+            return null;
+        }
+
+        handleStart(e) {
+            if (e.button === 2) return;
+            if (e.target === this.canvas) e.preventDefault();
+
+            const p = this.getPos(e);
+            const now = Date.now();
+            this.mouseX = p.x;
+            this.mouseY = p.y;
+
+            const badge = this.getDeleteBadgePos();
+            if (badge && Math.hypot(p.x - badge.x, p.y - badge.y) <= 13) {
+                if (badge.kind === 'wire') this.removeWire(badge.idx);
+                else this.removeComponent(badge.comp);
+                return;
+            }
+
+            for (let i = this.components.length - 1; i >= 0; i--) {
+                const n = this.components[i].checkNode(p.x, p.y, this.SNAP_RADIUS);
+                if (n) {
+                    this.isDragging = true;
+                    this.wireStartNode = n;
+                    this.selectedCompId = null;
+                    this.selectedWireIdx = -1;
+                    return;
+                }
+            }
+
+            let hitCompIdx = -1;
+            for (let i = this.components.length - 1; i >= 0; i--) {
+                if (this.components[i].isHit(p.x, p.y)) { hitCompIdx = i; break; }
+            }
+
+            if (hitCompIdx >= 0) {
+                const comp = this.components[hitCompIdx];
+                if (now - this.lastTapTime < 280 && this.selectedCompId === comp.id) {
+                    this.removeComponent(comp);
+                    this.lastTapTime = 0;
+                    return;
+                }
+                this.lastTapTime = now;
+                this.components.splice(hitCompIdx, 1);
+                this.components.push(comp);
+
+                this.isDragging = true;
+                this.dragTarget = comp;
+                this.dragOffsetX = p.x - comp.x;
+                this.dragOffsetY = p.y - comp.y;
+                this.selectedCompId = comp.id;
+                this.selectedWireIdx = -1;
+                return;
+            }
+
+            let hitWireIdx = -1;
+            for (let i = this.wires.length - 1; i >= 0; i--) {
+                if (this.checkWireHit(this.wires[i], p.x, p.y)) { hitWireIdx = i; break; }
+            }
+
+            if (hitWireIdx >= 0) {
+                if (now - this.lastTapTime < 280 && this.selectedWireIdx === hitWireIdx) {
+                    this.removeWire(hitWireIdx);
+                    this.lastTapTime = 0;
+                    return;
+                }
+                this.lastTapTime = now;
+                this.selectedWireIdx = hitWireIdx;
+                this.selectedCompId = null;
+                return;
+            }
+
+            this.selectedCompId = null;
+            this.selectedWireIdx = -1;
+            this.lastTapTime = now;
+        }
+
+        handleMove(e) {
+            const p = this.getPos(e);
+            this.mouseX = p.x;
+            this.mouseY = p.y;
+
+            if (this.isDragging) {
+                if (e.target === this.canvas) e.preventDefault();
+                if (this.dragTarget) {
+                    const halfW = this.dragTarget.width / 2 + 10;
+                    const halfH = this.dragTarget.height / 2 + 10;
+                    this.dragTarget.x = Math.max(halfW, Math.min(LOGICAL_W - halfW, p.x - this.dragOffsetX));
+                    this.dragTarget.y = Math.max(halfH, Math.min(LOGICAL_H - halfH, p.y - this.dragOffsetY));
+                }
+
+                this.snapNode = null;
+                if (this.wireStartNode) {
+                    for (let i = this.components.length - 1; i >= 0; i--) {
+                        const n = this.components[i].checkNode(p.x, p.y, this.SNAP_RADIUS);
+                        if (n && (n.parentId !== this.wireStartNode.parentId || n.nodeIndex !== this.wireStartNode.nodeIndex)) {
+                            this.snapNode = n;
+                            break;
+                        }
+                    }
+                }
+                return;
+            }
+
+            this.hoveredNode = null;
+            this.hoveredWireIdx = -1;
+            let cursor = 'default';
+
+            const badge = this.getDeleteBadgePos();
+            if (badge && Math.hypot(p.x - badge.x, p.y - badge.y) <= 13) {
+                this.canvas.style.cursor = 'pointer';
+                return;
+            }
+
+            for (let i = this.components.length - 1; i >= 0; i--) {
+                const n = this.components[i].checkNode(p.x, p.y, 16);
+                if (n) { this.hoveredNode = n; cursor = 'crosshair'; break; }
+            }
+
+            if (!this.hoveredNode) {
+                for (let i = this.components.length - 1; i >= 0; i--) {
+                    if (this.components[i].isHit(p.x, p.y)) { cursor = 'grab'; break; }
+                }
+            }
+
+            if (cursor === 'default') {
+                for (let i = this.wires.length - 1; i >= 0; i--) {
+                    if (this.checkWireHit(this.wires[i], p.x, p.y)) {
+                        this.hoveredWireIdx = i;
+                        cursor = 'pointer';
+                        break;
+                    }
+                }
+            }
+            this.canvas.style.cursor = cursor;
+        }
+
+        handleEnd(e) {
+            if (e.target === this.canvas) e.preventDefault();
+            if (this.isDragging && this.wireStartNode) {
+                let end = this.snapNode;
+                if (!end) {
+                    const p = this.getPos(e);
+                    for (let i = this.components.length - 1; i >= 0; i--) {
+                        const n = this.components[i].checkNode(p.x, p.y, this.SNAP_RADIUS);
+                        if (n && (n.parentId !== this.wireStartNode.parentId || n.nodeIndex !== this.wireStartNode.nodeIndex)) {
+                            end = n;
+                            break;
+                        }
+                    }
+                }
+
+                if (end && (end.parentId !== this.wireStartNode.parentId || end.nodeIndex !== this.wireStartNode.nodeIndex)) {
+                    const exists = this.wires.some(w =>
+                        (w.startCompId === this.wireStartNode.parentId && w.startNodeIdx === this.wireStartNode.nodeIndex &&
+                         w.endCompId === end.parentId && w.endNodeIdx === end.nodeIndex) ||
+                        (w.endCompId === this.wireStartNode.parentId && w.endNodeIdx === this.wireStartNode.nodeIndex &&
+                         w.startCompId === end.parentId && w.startNodeIdx === end.nodeIndex)
+                    );
+                    if (!exists) {
+                        this.wires.push({
+                            startCompId: this.wireStartNode.parentId,
+                            startNodeIdx: this.wireStartNode.nodeIndex,
+                            endCompId: end.parentId,
+                            endNodeIdx: end.nodeIndex,
+                            current: 0,
+                            isHot: false
+                        });
+                        this.solveCircuit();
+                    }
+                }
+            }
+            this.isDragging = false;
+            this.dragTarget = null;
+            this.wireStartNode = null;
+            this.snapNode = null;
+        }
+
+        handleContextMenu(e) {
+            e.preventDefault();
+            const p = this.getPos(e);
+            for (let i = this.wires.length - 1; i >= 0; i--) {
+                if (this.checkWireHit(this.wires[i], p.x, p.y)) { this.removeWire(i); return; }
+            }
+            for (let i = this.components.length - 1; i >= 0; i--) {
+                if (this.components[i].isHit(p.x, p.y)) { this.removeComponent(this.components[i]); return; }
+            }
+        }
+
+        bindEvents() {
+            const c = this.canvas;
+            c.addEventListener('mousedown', (e) => this.handleStart(e));
+            window.addEventListener('mousemove', (e) => {
+                if (this.isDragging || e.target === c) this.handleMove(e);
+            });
+            window.addEventListener('mouseup', (e) => {
+                if (this.isDragging) this.handleEnd(e);
+            });
+            c.addEventListener('contextmenu', (e) => this.handleContextMenu(e));
+
+            c.addEventListener('touchstart', (e) => this.handleStart(e), { passive: false });
+            c.addEventListener('touchmove', (e) => this.handleMove(e), { passive: false });
+            c.addEventListener('touchend', (e) => this.handleEnd(e), { passive: false });
+        }
+
+        drawGrid(ctx) {
+            ctx.fillStyle = '#cbd5e1';
+            for (let x = 20; x < LOGICAL_W; x += 22) {
+                for (let y = 20; y < LOGICAL_H; y += 22) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        draw(time) {
+            const ctx = this.ctx;
+            ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+            this.drawGrid(ctx);
+
+            for (const c of this.components) {
+                ctx.save();
+                if (c.isOverheated) {
+                    ctx.translate(c.x + (Math.random() - 0.5) * 4, c.y + (Math.random() - 0.5) * 4);
+                } else {
+                    ctx.translate(c.x, c.y);
+                }
+                const hoveredIdx = (this.hoveredNode && this.hoveredNode.parentId === c.id) ? this.hoveredNode.nodeIndex : -1;
+                c.draw(ctx, this.selectedCompId === c.id, hoveredIdx, time);
+                ctx.restore();
+            }
+
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            this.wires.forEach((w, idx) => {
+                const g = this.getWireGeometry(w);
+                if (!g) return;
+
+                const isSelected = (idx === this.selectedWireIdx);
+                const isHovered = (idx === this.hoveredWireIdx);
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(g.p1.x, g.p1.y);
+                ctx.quadraticCurveTo(g.cx, g.cy, g.p2.x, g.p2.y);
+
+                if (w.isHot) {
+                    const glow = 6 + Math.sin(time * 0.02) * 3;
+                    ctx.strokeStyle = '#dc2626';
+                    ctx.lineWidth = 7.5;
+                    ctx.shadowColor = '#ef4444';
+                    ctx.shadowBlur = glow + 6;
+                } else if (isSelected) {
+                    ctx.strokeStyle = '#2563eb';
+                    ctx.lineWidth = 6.5;
+                    ctx.shadowColor = 'rgba(37, 99, 235, 0.35)';
+                    ctx.shadowBlur = 8;
+                } else if (isHovered) {
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 6.5;
+                } else {
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 5;
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.fillStyle = w.isHot ? '#991b1b' : '#475569';
+                ctx.beginPath(); ctx.arc(g.p1.x, g.p1.y, 4.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(g.p2.x, g.p2.y, 4.5, 0, Math.PI * 2); ctx.fill();
+            });
+
+            if (this.isDragging && this.wireStartNode) {
+                let tx = this.mouseX, ty = this.mouseY;
+                let col = '#64748b', lw = 4;
+                if (this.snapNode) {
+                    tx = this.snapNode.x;
+                    ty = this.snapNode.y;
+                    col = '#10b981';
+                    lw = 5.5;
+                }
+
+                this.components.forEach(c => {
+                    c.nodes.forEach((n, idx) => {
+                        if (c.id === this.wireStartNode.parentId && idx === this.wireStartNode.nodeIndex) return;
+                        const wn = c.getWorldNode(idx);
+                        ctx.beginPath();
+                        ctx.arc(wn.x, wn.y, 14, 0, Math.PI * 2);
+                        ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    });
+                });
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(this.wireStartNode.x, this.wireStartNode.y);
+                ctx.lineTo(tx, ty);
+                ctx.strokeStyle = col;
+                ctx.lineWidth = lw;
+                ctx.setLineDash([8, 7]);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            const badge = this.getDeleteBadgePos();
+            if (badge && !this.isDragging) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(badge.x, badge.y, 11, 0, Math.PI * 2);
+                ctx.fillStyle = '#ef4444';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(badge.x - 4, badge.y - 4); ctx.lineTo(badge.x + 4, badge.y + 4);
+                ctx.moveTo(badge.x + 4, badge.y - 4); ctx.lineTo(badge.x - 4, badge.y + 4);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+    }
+
+    const sims = [
+        new CircuitSimulator('canvas-1', 'status-1', 'controls-1'),
+        new CircuitSimulator('canvas-2', 'status-2', 'controls-2'),
+        new CircuitSimulator('canvas-3', 'status-3', 'controls-3'),
+        new CircuitSimulator('canvas-4', 'status-4', 'controls-4')
+    ];
+
+    function animateAll(time) {
+        for (const sim of sims) sim.draw(time);
+        requestAnimationFrame(animateAll);
+    }
+    requestAnimationFrame(animateAll);
+
+    // --- 筆記自動儲存、複製與 PDF 報告產生 ---
+    const STORAGE_KEY = 'electric_mystery_box_notes_v3';
+    const BOX_IDS = ['A', 'B', 'C', 'D'];
+
+    function getGuessLabel(val) {
+        if (val === 'battery') return t('optBattery');
+        if (val === 'wire') return t('optWire');
+        if (val === 'bulb') return t('optBulb');
+        if (val === 'empty') return t('optEmpty');
+        return t('pdfUnselected');
+    }
+
+    function loadNotes() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const data = JSON.parse(raw);
+            if (data.studentName) document.getElementById('student-name').value = data.studentName;
+            BOX_IDS.forEach(id => {
+                if (data[id]) {
+                    document.getElementById(`guess-${id}`).value = data[id].guess || '';
+                    document.getElementById(`reason-${id}`).value = data[id].reason || '';
+                }
+            });
+        } catch (e) {}
+    }
+
+    function saveNotes() {
+        const data = {
+            studentName: document.getElementById('student-name').value
+        };
+        BOX_IDS.forEach(id => {
+            data[id] = {
+                guess: document.getElementById(`guess-${id}`).value,
+                reason: document.getElementById(`reason-${id}`).value
+            };
+        });
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            const badge = document.getElementById('save-badge');
+            badge.textContent = t('savedBadge');
+            clearTimeout(window._saveTimer);
+            window._saveTimer = setTimeout(() => { badge.textContent = ''; }, 2000);
+        } catch (e) {}
+    }
+
+    function resetNotes() {
+        if (!confirm(t('resetConfirm'))) return;
+        document.getElementById('student-name').value = '';
+        BOX_IDS.forEach(id => {
+            document.getElementById(`guess-${id}`).value = '';
+            document.getElementById(`reason-${id}`).value = '';
+        });
+        localStorage.removeItem(STORAGE_KEY);
+        document.getElementById('save-badge').textContent = t('resetDone');
+    }
+
+    function copyNotes() {
+        const studentName = document.getElementById('student-name').value.trim();
+        const lines = [`【${t('pdfTitle')}】`];
+        if (studentName) lines.push(`${t('pdfStudent')}${studentName}`);
+        BOX_IDS.forEach(id => {
+            const val = document.getElementById(`guess-${id}`).value;
+            const guess = getGuessLabel(val);
+            const reason = document.getElementById(`reason-${id}`).value.trim() || t('pdfNoReason');
+            lines.push(`Box ${id}: ${guess}\n${t('pdfReasonLabel')} ${reason}`);
+        });
+        const text = lines.join('\n\n');
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('btn-copy-notes');
+            btn.textContent = t('btnCopied');
+            setTimeout(() => { btn.textContent = t('btnCopy'); }, 1800);
+        }).catch(() => {
+            alert(text);
+        });
+    }
+
+    // --- 繪製 PDF 報告視覺圖解 (Box + 推測內部構造) ---
+    function drawReportBoxVisual(ctx, boxId, guessVal, x, y, w, h) {
+        const boxColors = {
+            A: ['#8b5cf6', '#6d28d9'],
+            B: ['#0ea5e9', '#0369a1'],
+            C: ['#10b981', '#047857'],
+            D: ['#f97316', '#c2410c']
+        };
+        const [c1, c2] = boxColors[boxId];
+
+        // 視覺示意背景框
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // 上半部：黑盒子外殼圖示
+        const bx = x + w / 2, by = y + 54;
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(bx - 64, by - 2, 128, 4);
+        const grad = ctx.createLinearGradient(bx - 48, by - 24, bx + 48, by + 24);
+        grad.addColorStop(0, c1);
+        grad.addColorStop(1, c2);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(bx - 48, by - 24, 96, 48, 8);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`Box ${boxId}`, bx, by + 1);
+
+        // 端點黑點
+        [bx - 48, bx + 48].forEach(nx => {
+            ctx.beginPath();
+            ctx.arc(nx, by, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        });
+
+        // 中間向下箭頭 (推測裡面是...)
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.moveTo(bx - 7, y + 92);
+        ctx.lineTo(bx + 7, y + 92);
+        ctx.lineTo(bx, y + 104);
+        ctx.closePath();
+        ctx.fill();
+
+        // 下半部：內部推測構造視覺圖
+        const ix = bx, iy = y + 168;
+        // 虛線透視外框
+        ctx.save();
+        ctx.strokeStyle = c1;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.roundRect(x + 24, iy - 50, w - 48, 100, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 左右接線柱
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x + 24, iy); ctx.lineTo(ix - 42, iy);
+        ctx.moveTo(ix + 42, iy); ctx.lineTo(x + w - 24, iy);
+        ctx.stroke();
+
+        if (guessVal === 'battery') {
+            // 電池內部圖示
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(ix - 42, iy - 18, 80, 36, 4);
+            ctx.fill();
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.roundRect(ix + 8, iy - 18, 30, 36, [0, 4, 4, 0]);
+            ctx.fill();
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(ix + 38, iy - 8, 6, 16);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px Arial';
+            ctx.fillText('−', ix - 22, iy + 1);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillText('+', ix + 22, iy + 1);
+        } else if (guessVal === 'wire') {
+            // 導線直連圖示
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(ix - 42, iy);
+            ctx.lineTo(ix + 42, iy);
+            ctx.stroke();
+        } else if (guessVal === 'bulb') {
+            // 燈泡串接圖示
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(ix - 42, iy);
+            ctx.lineTo(ix - 12, iy + 12);
+            ctx.lineTo(ix, iy + 22);
+            ctx.moveTo(ix + 42, iy);
+            ctx.lineTo(ix + 12, iy + 12);
+            ctx.stroke();
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(ix - 12, iy + 2, 24, 15);
+            ctx.fillStyle = '#fde047';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(ix, iy - 15, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(ix - 5, iy + 2); ctx.lineTo(ix - 5, iy - 14);
+            ctx.lineTo(ix, iy - 8); ctx.lineTo(ix + 5, iy - 14); ctx.lineTo(ix + 5, iy + 2);
+            ctx.stroke();
+        } else if (guessVal === 'empty') {
+            // 空盒斷路圖示
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(ix - 42, iy); ctx.lineTo(ix - 16, iy - 14);
+            ctx.moveTo(ix + 16, iy); ctx.lineTo(ix + 42, iy);
+            ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 16px Arial';
+            ctx.fillText('✕', ix, iy + 2);
+        } else {
+            // 未知問號
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 34px Arial';
+            ctx.fillText('?', ix, iy + 2);
+        }
+
+        // 圖示下方文字標籤
+        ctx.fillStyle = guessVal ? '#0f172a' : '#94a3b8';
+        ctx.font = 'bold 18px "PingFang TC", "Microsoft JhengHei", Arial, sans-serif';
+        ctx.fillText(guessVal ? getGuessLabel(guessVal) : t('pdfUnknown'), ix, y + h - 22);
+        ctx.restore();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+        const paragraphs = text.split('\n');
+        const lines = [];
+        for (const para of paragraphs) {
+            if (para === '') { lines.push(''); continue; }
+            let line = '';
+            for (const ch of para) {
+                const testLine = line + ch;
+                if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+                    lines.push(line);
+                    line = ch;
+                } else {
+                    line = testLine;
+                }
+            }
+            if (line) lines.push(line);
+        }
+        return lines;
+    }
+
+    // --- 純前端產生單頁 A4 PDF (將高解析報告畫布無損包入 PDF 1.4 檔案) ---
+    function buildPdfFromJpeg(jpegUint8, imgW, imgH) {
+        const enc = new TextEncoder();
+        const chunks = [];
+        let offset = 0;
+        const xrefOffsets = [0];
+
+        const pushBytes = (u8) => {
+            chunks.push(u8);
+            offset += u8.length;
+        };
+        const pushStr = (str) => pushBytes(enc.encode(str));
+
+        pushStr('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+
+        // 1: Catalog
+        xrefOffsets[1] = offset;
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        // 2: Pages
+        xrefOffsets[2] = offset;
+        pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+        // 3: Page (A4 595.28 x 841.89 pt)
+        xrefOffsets[3] = offset;
+        pushStr('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+
+        // 4: Image XObject (DCTDecode / JPEG)
+        xrefOffsets[4] = offset;
+        pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegUint8.length} >>\nstream\n`);
+        pushBytes(jpegUint8);
+        pushStr('\nendstream\nendobj\n');
+
+        // 5: Content stream
+        const contentStream = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';
+        xrefOffsets[5] = offset;
+        pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+        // Xref table
+        const xrefStart = offset;
+        pushStr('xref\n0 6\n0000000000 65535 f \n');
+        for (let i = 1; i <= 5; i++) {
+            pushStr(String(xrefOffsets[i]).padStart(10, '0') + ' 00000 n \n');
+        }
+        pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+
+        const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+        const out = new Uint8Array(totalLen);
+        let pos = 0;
+        for (const c of chunks) {
+            out.set(c, pos);
+            pos += c.length;
+        }
+        return new Blob([out], { type: 'application/pdf' });
+    }
+
+    function downloadNotesPDF() {
+        const W = 1240, H = 1754; // A4 比例高解析度畫布
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        // 白色背景
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // 頂部標題橫幅
+        const headerGrad = ctx.createLinearGradient(0, 0, W, 170);
+        headerGrad.addColorStop(0, '#1e293b');
+        headerGrad.addColorStop(1, '#3b82f6');
+        ctx.fillStyle = headerGrad;
+        ctx.fillRect(0, 0, W, 165);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 42px "PingFang TC", "Microsoft JhengHei", Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t('pdfTitle'), 60, 68);
+
+        const studentName = document.getElementById('student-name').value.trim() || '—';
+        const nowStr = new Date().toLocaleString(currentLang === 'zh' ? 'zh-TW' : 'en-US');
+        ctx.font = '22px "PingFang TC", "Microsoft JhengHei", Arial, sans-serif';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(`${t('pdfStudent')}${studentName}`, 60, 122);
+        ctx.textAlign = 'right';
+        ctx.fillText(`${t('pdfDate')}${nowStr}`, W - 60, 122);
+        ctx.textAlign = 'left';
+
+        // 繪製 Box A, B, C, D 四張報告卡片
+        const cardColors = { A: '#8b5cf6', B: '#0ea5e9', C: '#10b981', D: '#f97316' };
+        const startY = 205;
+        const cardH = 355;
+        const gapY = 26;
+
+        BOX_IDS.forEach((id, idx) => {
+            const cy = startY + idx * (cardH + gapY);
+            const cx = 60, cw = W - 120;
+            const guessVal = document.getElementById(`guess-${id}`).value;
+            const reasonTxt = document.getElementById(`reason-${id}`).value.trim() || t('pdfNoReason');
+
+            // 卡片外框
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(cx, cy, cw, cardH, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            // 左側色條
+            ctx.fillStyle = cardColors[id];
+            ctx.beginPath();
+            ctx.roundRect(cx, cy, 14, cardH, [16, 0, 0, 16]);
+            ctx.fill();
+
+            // 左側視覺圖解區 (Box + 內部推測構造)
+            drawReportBoxVisual(ctx, id, guessVal, cx + 36, cy + 28, 255, cardH - 56);
+
+            // 右側文字區
+            const tx = cx + 322;
+            const tw = cw - 355;
+
+            ctx.fillStyle = cardColors[id];
+            ctx.font = 'bold 30px Arial, sans-serif';
+            ctx.fillText(`Box ${id}`, tx, cy + 48);
+
+            // 推測結果標籤
+            const guessText = getGuessLabel(guessVal);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 26px "PingFang TC", "Microsoft JhengHei", Arial, sans-serif';
+            ctx.fillText(`${t('pdfGuessLabel')}${guessText}`, tx + 118, cy + 48);
+
+            // 分隔線
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(tx, cy + 78);
+            ctx.lineTo(cx + cw - 30, cy + 78);
+            ctx.stroke();
+
+            // 理由標題與內容
+            ctx.fillStyle = '#475569';
+            ctx.font = 'bold 21px "PingFang TC", "Microsoft JhengHei", Arial, sans-serif';
+            ctx.fillText(t('pdfReasonLabel'), tx, cy + 112);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '22px "PingFang TC", "Microsoft JhengHei", Arial, sans-serif';
+            const lines = wrapCanvasText(ctx, reasonTxt, tw);
+            const maxLines = 7;
+            lines.slice(0, maxLines).forEach((line, lIdx) => {
+                let output = line;
+                if (lIdx === maxLines - 1 && lines.length > maxLines) {
+                    output = line.slice(0, -1) + '…';
+                }
+                ctx.fillText(output, tx, cy + 150 + lIdx * 31);
+            });
+        });
+
+        // 轉成 JPEG Bytes 並打包下載 PDF
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        const base64 = dataUrl.split(',')[1];
+        const binStr = atob(base64);
+        const jpegBytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+            jpegBytes[i] = binStr.charCodeAt(i);
+        }
+
+        const pdfBlob = buildPdfFromJpeg(jpegBytes, W, H);
+        const url = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = t('pdfFilename');
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    // 綁定筆記自動儲存與初始化語言
+    document.getElementById('student-name').addEventListener('input', saveNotes);
+    BOX_IDS.forEach(id => {
+        document.getElementById(`guess-${id}`).addEventListener('change', saveNotes);
+        document.getElementById(`reason-${id}`).addEventListener('input', saveNotes);
+    });
+
+    loadNotes();
+    const savedLang = (() => { try { return localStorage.getItem('electric_mystery_box_lang'); } catch (e) { return null; } })();
+    setLanguage(savedLang === 'en' ? 'en' : 'zh');
+</script>
+</body>
+</html>
